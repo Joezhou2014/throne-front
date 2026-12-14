@@ -167,7 +167,7 @@ TD.genWave = function (w, tier, threat, lanes) {
   const stats = TD.TIER_STATS[tier] || TD.TIER_STATS[1];
   const oldTierHp = 1 + 0.2 * (tier - 1);
   wave.hpScale = wave.hpScale * (stats.hp / oldTierHp);
-  wave.reward = stats.reward + 0.06 * (threat || 0);
+  wave.reward = stats.reward + 0.06 * (threat || 0) + (tier >= 3 && w > 1 && (w - 1) % 5 === 0 ? (tier === 5 ? 0.08 : tier === 4 ? 0.05 : 0.03) : 0);
   wave.groups = wave.groups.map(function (g) {
     const behavior = TD.progressionBehavior(g[0], tier, w * 31 + (lanes || 1) * 7);
     return [g[0], g[1], behavior];
