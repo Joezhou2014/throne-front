@@ -131,6 +131,43 @@ Object.keys(TD.ADVANCED_TOWERS).forEach(function (key) { TD.TOWERS[key] = TD.ADV
 TD.BUILD_ORDER = ['guard', 'cannon', 'arcane', 'frost', 'storm', 'dalaran', 'boulder', 'flame', 'energy', 'death', 'farm'];
 TD.TOWER_ORDER = TD.BUILD_ORDER.slice(0, -1);
 
+TD.TOWER_SKILLS = {
+  arcane: {
+    4: { id: 'manaBurn', name: '法力燃烧', interval: 7, radius: 65, targets: 3, dmg: 24, hpRatio: 0.045, cap: 90, effect: 'mana-burn', sound: 'skillManaBurn' },
+    5: { id: 'manaBurn', name: '法力灼烧', interval: 6, radius: 75, targets: 4, dmg: 34, hpRatio: 0.060, cap: 120, effect: 'mana-burn', sound: 'skillManaBurn' }
+  },
+  frost: {
+    4: { id: 'frostNova', name: '霜冻新星', interval: 6, radius: 78, dmg: 20, freeze: 1.1, effect: 'frost-nova', sound: 'skillFrostNova' },
+    5: { id: 'frostNova', name: '极寒新星', interval: 5, radius: 92, dmg: 30, freeze: 1.6, effect: 'frost-nova', sound: 'skillFrostNova' }
+  },
+  storm: {
+    4: { id: 'forkedLightning', name: '连锁闪电', interval: 6, targets: 5, dmg: 150, effect: 'forked-lightning', sound: 'skillLightningBolt' },
+    5: { id: 'forkedLightning', name: '狂暴闪电', interval: 5, targets: 6, dmg: 210, effect: 'forked-lightning', sound: 'skillLightningBolt' }
+  },
+  boulder: {
+    4: { id: 'shockwave', name: '震荡波', interval: 8, radius: 85, dmg: 160, stun: 1.0, center: 'tower', effect: 'shockwave', sound: 'skillShockwave' },
+    5: { id: 'shockwave', name: '大地裂震', interval: 7, radius: 100, dmg: 230, stun: 1.5, center: 'tower', effect: 'shockwave', sound: 'skillShockwave' }
+  },
+  flame: {
+    4: { id: 'flameStrike', name: '烈焰风暴', interval: 7, radius: 68, dmg: 72, burn: 13, burnDur: 3, effect: 'flame-strike', sound: 'skillFlameStrike' },
+    5: { id: 'flameStrike', name: '焚天火柱', interval: 6, radius: 82, dmg: 105, burn: 18, burnDur: 4, effect: 'flame-strike', sound: 'skillFlameStrike' }
+  },
+  energy: {
+    4: { id: 'overload', name: '过载聚焦', interval: 6, dmg: 130, bossBonus: 1.8, effect: 'lightning-bolt', sound: 'skillOverload' },
+    5: { id: 'overload', name: '湮灭光束', interval: 5, dmg: 190, bossBonus: 2.2, effect: 'lightning-bolt', sound: 'skillOverload' }
+  },
+  death: {
+    4: { id: 'deathCloud', name: '死亡之云', interval: 8, radius: 75, dmg: 45, curse: 0.20, curseDur: 3.5, effect: 'death-coil', sound: 'skillDeathCoil' },
+    5: { id: 'deathCloud', name: '凋零领域', interval: 7, radius: 90, dmg: 60, curse: 0.25, curseDur: 4, effect: 'death-coil', sound: 'skillDeathCoil' }
+  }
+};
+Object.keys(TD.TOWER_SKILLS).forEach(function (key) {
+  const tower = TD.TOWERS[key];
+  Object.keys(TD.TOWER_SKILLS[key]).forEach(function (lvl) {
+    tower.levels[lvl - 1].skill = TD.TOWER_SKILLS[key][lvl];
+  });
+});
+
 TD.lanePressure = function (lanes, tier, wave) {
   lanes = lanes || 1; let lane = 1;
   if (lanes >= 3) lane = tier >= 3 ? 1.45 : (tier === 2 ? 1.12 : 1.08);

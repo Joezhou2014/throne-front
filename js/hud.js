@@ -64,6 +64,7 @@ TD.HUD = (function () {
     if (lv.chain) s += ' · 连锁 <b>' + lv.chain + '</b>';
     if (lv.burn) s += ' · 燃烧 <b>' + lv.burn + '</b>';
     if (lv.curse) s += ' · 诅咒 <b>' + Math.round(lv.curse * 100) + '%</b>';
+    if (lv.skill) s += ' · 技能 <b>' + lv.skill.name + '</b>';
     s += def.air ? ' · 对空' : ' · <span class="bad">不可对空</span>';
     return s;
   }
@@ -306,6 +307,7 @@ TD.HUD = (function () {
     if (lv.chain) s += ' · 连锁 <span>' + lv.chain + '</span>' + f(nx && nx.chain);
     if (lv.burn) s += '<br>燃烧 <span>' + lv.burn + '</span>' + f(nx && nx.burn) + ' / 秒';
     if (lv.curse) s += '<br>诅咒降攻 <span>' + Math.round(lv.curse * 100) + '%</span>' + f(nx && Math.round(nx.curse * 100) + '%');
+    if (lv.skill) s += '<br>技能 <span>' + lv.skill.name + '</span>' + f(nx && nx.skill && nx.skill.name) + ' · ' + lv.skill.interval + '秒';
     return s;
   }
   function weatherModifiers(mode) {

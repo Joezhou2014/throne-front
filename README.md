@@ -4,15 +4,28 @@
 
 ## 在线试玩
 
-- 仓库：<https://github.com/Joezhou2014/throne-front>`n- GitHub Pages：<https://joezhou2014.github.io/throne-front/>
+- 仓库：<https://github.com/Joezhou2014/throne-front>
+- GitHub Pages：<https://joezhou2014.github.io/throne-front/>
 
 ## 玩法简介
 
 - 3 张地图：单门、双门、三门
-- 6 档难度：普通、困难、噩梦、炼狱、深渊、传说
+- 5 档难度：普通、困难、噩梦、深渊、炼狱
 - 40 波敌人，含精英、Boss、空袭、天气与地形机制
 - 建造、升级、出售、修理、批量选择、快捷键操作
 - 极限难度下包含空袭与精英机制，考验运营节奏
+
+## 高级塔技能
+
+特殊塔升到 4/5 级后会解锁专属技能，技能特效与音效均取自 Warcraft III 原版素材：
+
+- 奥术塔：法力燃烧 / 法力灼烧
+- 冰霜塔：霜冻新星 / 极寒新星
+- 雷暴塔：连锁闪电 / 狂暴闪电
+- 巨石塔：震荡波 / 大地裂震
+- 烈焰塔：烈焰风暴 / 焚天火柱
+- 能量塔：过载聚焦 / 湮灭光束
+- 死亡塔：死亡之云 / 凋零领域
 
 ## 本地运行
 

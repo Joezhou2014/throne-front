@@ -21,7 +21,14 @@ TD.audio = (function () {
     energy: 'assets/sfx/energy-launch.wav', energyHit: 'assets/sfx/energy-hit.wav',
     death: 'assets/sfx/death-launch.wav', deathHit: 'assets/sfx/death-hit.wav',
     weatherThunder: 'assets/sfx/weather-thunder.wav',
-    weatherLightning: 'assets/sfx/weather-lightning.wav'
+    weatherLightning: 'assets/sfx/weather-lightning.wav',
+    skillFrostNova: 'assets/sfx/skill-frost-nova.wav',
+    skillFlameStrike: 'assets/sfx/skill-flame-strike.wav',
+    skillShockwave: 'assets/sfx/skill-shockwave.wav',
+    skillDeathCoil: 'assets/sfx/skill-death-coil.wav',
+    skillManaBurn: 'assets/sfx/skill-mana-burn.wav',
+    skillLightningBolt: 'assets/sfx/skill-lightning-bolt.wav',
+    skillOverload: 'assets/sfx/skill-overload.wav'
   };
   TD.WC3_ENEMY_ORDER.forEach(function (key) {
     const assetKey = TD.WC3_ENEMIES[key].assetKey || key;
@@ -153,7 +160,9 @@ TD.audio = (function () {
     arrow: 0.06, shell: 0.09, cannon: 0.09, arcane: 0.07, frost: 0.08, chain: 0.08,
     dalaran: 0.07, dalaranHit: 0.05, boulder: 0.1, boulderHit: 0.09,
     flame: 0.08, flameHit: 0.07, energy: 0.07, energyHit: 0.05, death: 0.09, deathHit: 0.07,
-    guardHit: 0.05, cannonHit: 0.08, frostHit: 0.08, coin: 0.08, leak: 0.2
+    guardHit: 0.05, cannonHit: 0.08, frostHit: 0.08, coin: 0.08, leak: 0.2,
+    skillFrostNova: 0.45, skillFlameStrike: 0.5, skillShockwave: 0.5, skillDeathCoil: 0.45,
+    skillManaBurn: 0.4, skillLightningBolt: 0.4, skillOverload: 0.4
   };
   Object.keys(FILES).forEach(function (name) {
     if (name.indexOf('attack:') === 0) GAP[name] = 0.12;

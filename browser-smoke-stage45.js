@@ -93,12 +93,12 @@ const path = require('path');
     S.fx = [];
     S.gold = 100000;
     const free = [];
-    for (let y = 1; y < TD.ROWS && free.length < keys.length; y++) {
-      for (let x = 1; x < TD.COLS && free.length < keys.length; x++) {
+    for (let y = 1; y < TD.ROWS && free.length < 8; y++) {
+      for (let x = 1; x < TD.COLS && free.length < 8; x++) {
         if (TD.Game.canBuild(x, y)) free.push({ x, y });
       }
     }
-    check('freeTiles', free.length >= keys.length, free.length);
+    check('freeTiles', free.length >= 8, free.length);
 
     const built = keys.map((key, i) => {
       const p = free[i];
@@ -115,6 +115,17 @@ const path = require('path');
       const up2 = TD.Game.upgrade(tw);
       check('upgrade:' + key, up1 && up2 && tw.lvl === 5, { up1, up2, lvl: tw.lvl });
       return { key, built: true, firstCost: before, repeatCost: after, lvl: tw.lvl };
+    });
+
+    const baseSkillKeys = ['arcane', 'frost', 'storm'];
+    baseSkillKeys.forEach((key, i) => {
+      const p = free[keys.length + i];
+      const tw = TD.Game.build(key, p.x, p.y);
+      check('skillBuild:' + key, !!tw, 'build failed');
+      if (!tw) return;
+      tw.lvl = 5;
+      tw.maxHp = TD.towerHp(tw.def, 5);
+      tw.hp = tw.maxHp;
     });
 
     const behaviorAudit = (function () {
@@ -181,6 +192,25 @@ const path = require('path');
     const energyAudit = { normalDamage, bossDamage, normalBase, bossBase, normalRatio, bossRatio };
     check('energyNormalRatio', Math.abs(normalRatio - 1) < 0.000001, { normalDamage, normalBase, normalRatio });
     check('energyBossRatio', Math.abs(bossRatio - 1.5) < 0.000001, { bossDamage, bossBase, bossRatio });
+    const skillKeys = ['arcane', 'frost', 'storm', 'boulder', 'flame', 'energy', 'death'];
+    const skillAudit = skillKeys.map(key => {
+      const tw = allTowers.find(t => t.type === key);
+      check('skillTower:' + key, !!tw, 'missing tower');
+      if (!tw) return { key, ok: false };
+      const skill = tw.def.levels[4].skill;
+      check('skillDef:' + key, !!skill, skill);
+      if (!skill) return { key, ok: false };
+      S.towers = [tw]; S.creeps = []; S.shots = []; S.fx = [];
+      TD.Game.spawn('grunt', 0, 0);
+      const c = S.creeps[0];
+      c.x = tw.x + 20; c.y = tw.y; c.siege = true; c.atkCd = 999; c.hp = c.maxHp = 1000000000;
+      tw.cd = 999; tw.skillCd = 0;
+      TD.Game.update(0.02);
+      const ok = S.fx.some(f => f.k === 'effect' && f.img === 'effect:' + skill.effect);
+      check('skillTrigger:' + key, ok, S.fx.map(f => f.k));
+      return { key, effect: skill.effect, ok };
+    });
+
     S.towers = allTowers; S.creeps = []; S.shots = []; S.fx = [];
     const effectKinds = { dalaran: 'hit', boulder: 'boom', flame: 'boom', energy: 'hit', death: 'ring' };
     const combat = built.filter(t => t.built).map(item => {
@@ -253,7 +283,7 @@ const path = require('path');
     });
     TD.Weather.release();
 
-    return { failures, meta, assets, built, behaviorAudit, priorityTests, energyAudit, combat, lowTierSequence, seededSequence, lowWeights, highWeights, lowSpecial, highSpecial, speedTests };
+    return { failures, meta, assets, built, behaviorAudit, priorityTests, energyAudit, skillAudit, combat, lowTierSequence, seededSequence, lowWeights, highWeights, lowSpecial, highSpecial, speedTests };
   });
 
   await page.keyboard.press('7');

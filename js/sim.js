@@ -114,7 +114,7 @@ TD.Game = (function () {
     S.towers = sn.towers.map(function (t) {
       const def = TD.TOWERS[t.type], max = TD.towerHp(def, t.lvl);
       W.set(t.tx, t.ty, W.BUILT);
-      return { type: t.type, def: def, lvl: t.lvl, tx: t.tx, ty: t.ty, x: t.tx * T + T / 2, y: t.ty * T + T / 2, cd: 0.4, ang: -Math.PI / 2, invested: t.invested, kills: t.kills, dmgDone: t.dmgDone, hp: max, maxHp: max, flash: 0, target: null };
+      return { type: t.type, def: def, lvl: t.lvl, tx: t.tx, ty: t.ty, x: t.tx * T + T / 2, y: t.ty * T + T / 2, cd: 0.4, skillCd: 0, ang: -Math.PI / 2, invested: t.invested, kills: t.kills, dmgDone: t.dmgDone, hp: max, maxHp: max, flash: 0, target: null };
     });
     S.gold = sn.gold; S.tier = sn.tier; S.threat = sn.threat; S.wave = sn.wave;
     S.farmBuild = sn.farmBuild || 0; S.unlocked = sn.unlocked || {}; S.weatherSeed = sn.weatherSeed || 0;
@@ -347,6 +347,8 @@ TD.Game = (function () {
     S.gold -= cost; tw.invested += cost; tw.lvl++;
     const max = TD.towerHp(tw.def, tw.lvl);
     tw.hp = Math.min(max, tw.hp + (max - tw.maxHp)); tw.maxHp = max;
+    const nextLv = tw.def.levels[tw.lvl - 1];
+    tw.skillCd = nextLv && nextLv.skill ? nextLv.skill.interval : 0;
     fx('ring', { x: tw.x, y: tw.y, r: 40, col: 'rgba(255,235,120,1)', life: 0.45 });
     fx('text', { x: tw.x, y: tw.y - 36, str: '升级!', col: '#9dff7a' });
     A.play('upgrade');
@@ -585,6 +587,68 @@ TD.Game = (function () {
     A.play(tw.def.proj === "shell" ? "shell" : tw.def.proj);
   }
 
+  function castTowerSkill(tw, lv, target) {
+    const sk = lv.skill;
+    const wx = TD.Weather.effects ? TD.Weather.effects() : { damage: 1 };
+    const cx = sk.center === 'tower' ? tw.x : target.x;
+    const cy = sk.center === 'tower' ? tw.y : target.y;
+    const size = Math.max(96, (sk.radius || 55) * 1.85);
+    fx('effect', { x: cx, y: cy, img: 'effect:' + sk.effect, life: 0.68, size: size });
+    A.play(sk.sound || 'upgrade');
+    if (sk.id === 'manaBurn') {
+      const list = S.creeps.filter(function (o) { return !o.dead && Math.hypot(o.x - cx, o.y - cy) <= sk.radius; }).slice(0, sk.targets || 3);
+      for (const o of list) {
+        const bonus = Math.min(sk.cap || 90, o.maxHp * (sk.hpRatio || 0));
+        hurt(o, (sk.dmg + bonus) * (wx.damage || 1), tw.def.dmgType, tw);
+      }
+    } else if (sk.id === 'frostNova') {
+      for (const o of S.creeps) {
+        if (o.dead || Math.hypot(o.x - cx, o.y - cy) > sk.radius) continue;
+        hurt(o, sk.dmg * (wx.damage || 1), tw.def.dmgType, tw);
+        applySlow(o, 1, sk.freeze || 1);
+      }
+    } else if (sk.id === 'forkedLightning') {
+      const hit = [target], falloff = [1, 0.75, 0.55, 0.4, 0.3, 0.25];
+      let cur = target;
+      hurt(cur, sk.dmg * (wx.damage || 1), tw.def.dmgType, tw);
+      for (let i = 1; i < sk.targets; i++) {
+        let next = null, bd = 120;
+        for (const o of S.creeps) {
+          if (o.dead || hit.indexOf(o) >= 0) continue;
+          const d = Math.hypot(o.x - cur.x, o.y - cur.y);
+          if (d < bd) { bd = d; next = o; }
+        }
+        if (!next) break;
+        hit.push(next); cur = next;
+        hurt(cur, sk.dmg * (wx.damage || 1) * falloff[Math.min(i, 5)], tw.def.dmgType, tw);
+      }
+      const pts = [{ x: tw.x, y: tw.y - 22 }];
+      for (const o of hit) pts.push({ x: o.x, y: hitY(o) });
+      fx('chain', { pts: pts, life: 0.18 });
+    } else if (sk.id === 'shockwave') {
+      for (const o of S.creeps) {
+        if (o.dead || Math.hypot(o.x - cx, o.y - cy) > sk.radius) continue;
+        hurt(o, sk.dmg * (wx.damage || 1), tw.def.dmgType, tw);
+        o.stunT = Math.max(o.stunT || 0, (sk.stun || 1) * (o.def.boss ? 0.4 : 1));
+      }
+    } else if (sk.id === 'flameStrike') {
+      for (const o of S.creeps) {
+        if (o.dead || Math.hypot(o.x - cx, o.y - cy) > sk.radius) continue;
+        hurt(o, sk.dmg * (wx.damage || 1), tw.def.dmgType, tw);
+        if (sk.burn) { o.burnT = sk.burnDur; o.burnDmg = sk.burn; }
+      }
+    } else if (sk.id === 'overload') {
+      const bonus = target.def.boss ? (sk.bossBonus || 1) : 1;
+      hurt(target, sk.dmg * bonus * (wx.damage || 1), tw.def.dmgType, tw);
+    } else if (sk.id === 'deathCloud') {
+      for (const o of S.creeps) {
+        if (o.dead || Math.hypot(o.x - cx, o.y - cy) > sk.radius) continue;
+        hurt(o, sk.dmg * (wx.damage || 1), tw.def.dmgType, tw);
+        if (sk.curse) { o.curseT = sk.curseDur; o.curseF = Math.max(o.curseF || 0, sk.curse); }
+      }
+    }
+  }
+
   function updateTowers(dt) {
     for (const tw of S.towers) {
       if (tw.flash > 0) tw.flash -= dt;
@@ -593,6 +657,11 @@ TD.Game = (function () {
       if (tw.cd > 0) tw.cd -= dt;
       const target = acquire(tw, lv);
       tw.target = target;
+      if (lv.skill) {
+        if (tw.skillCd === undefined) tw.skillCd = lv.skill.interval;
+        if (tw.skillCd > 0) tw.skillCd -= dt;
+        if (target && tw.skillCd <= 0) { castTowerSkill(tw, lv, target); tw.skillCd = lv.skill.interval; }
+      }
       if (target) {
         tw.ang = Math.atan2(target.y - tw.y, target.x - tw.x);
         if (tw.cd <= 0) fire(tw, lv, target);

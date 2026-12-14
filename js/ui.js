@@ -181,6 +181,16 @@ TD.UI = (function () {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+    } else if (f.k === 'effect') {
+      const img = TD.ASSETS.get(f.img);
+      if (img) {
+        const w = (f.size || 120) * (0.65 + 0.35 * k);
+        ctx.globalAlpha = Math.max(0, 1 - k * 0.85);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(img, f.x - w / 2, f.y - w / 2, w, w);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+      }
     } else if (f.k === 'text') {
       ctx.globalAlpha = 1 - k * k;
       ctx.font = 'bold 14px Georgia, "Microsoft YaHei", serif'; ctx.textAlign = 'center';

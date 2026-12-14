@@ -15,6 +15,9 @@ TD.ASSETS = (function () {
   ['boulder', 'flame'].forEach(function (key) {
     defs['projectile:' + key] = 'assets/projectile-' + key + '.png';
   });
+  ['frost-nova', 'flame-strike', 'shockwave', 'death-coil', 'mana-burn', 'forked-lightning', 'lightning-bolt'].forEach(function (key) {
+    defs['effect:' + key] = 'assets/effect-' + key + '.png';
+  });
   iconKeys.forEach(function (key) {
     defs['icon:' + key] = 'assets/wc3-icons/' + key + '.png';
   });
