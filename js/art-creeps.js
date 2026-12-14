@@ -228,7 +228,8 @@ TD.ART_CREEP = function (A) {
   TD.WC3_ENEMY_ORDER.forEach(function (key) {
     const d = TD.WC3_ENEMIES[key];
     const assetKey = d.assetKey || key;
-    const size = Math.max(40, Math.min(120, d.r * 3.1 + (d.boss ? 18 : 6)));
+    const size = Math.max(40, Math.min(120, d.r * 3.1 + (d.boss ? 18 : 6))) * (key === 'harpy' ? 1.3 : 1);
     regUnitAnim(key, assetKey, size, size);
   });
 };
+
