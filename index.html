@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>兽人入侵 · 王城防线</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",Georgia,serif;user-select:none;-webkit-user-select:none}
+
+/* ---------- 通用金属/石质边框 ---------- */
+.frame{background:linear-gradient(#2b2a26,#171614);border:2px solid #6f5a2a;
+  box-shadow:inset 0 0 0 1px #0a0a09, inset 0 0 18px rgba(0,0,0,.8), 0 0 0 1px #000}
+.gold{color:#ffd45e;text-shadow:0 1px 0 #000}
+
+/* ---------- 顶栏 ---------- */
+#top{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:22px;padding:0 14px;
+  background:linear-gradient(#3a352a,#1b1914);border-bottom:2px solid #7b6230;z-index:5}
+#top .res{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:bold}
+#top .res i{width:22px;height:22px;display:inline-block;border-radius:50%;border:1px solid #000}
+#top .ico-gold{background:radial-gradient(circle at 35% 30%,#fff3a8,#e0a41c 60%,#7c5208)}
+#top .ico-wave{background:radial-gradient(circle at 35% 30%,#ff9a7a,#c2311d 60%,#5a0e06)}
+#top .ico-life{background:radial-gradient(circle at 35% 30%,#9fe8ff,#2a8fd0 60%,#0b3555)}
+#top .ico-foe{background:radial-gradient(circle at 35% 30%,#b9f08a,#4c9a2a 60%,#1c3d0c)}
+#msg{flex:1;min-width:0;text-align:center;font-size:15px;color:#f0e2b6;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg b{color:#ff7a5c}
+#top .tierBox{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+#top .tierBox b{min-width:34px;text-align:center}
+#top .tbtn{width:22px;height:22px;line-height:20px;text-align:center;cursor:pointer;font-weight:bold;
+  background:linear-gradient(#5a4c2c,#2a2416);border:1px solid #8a7038;border-radius:3px}
+#top .tbtn:hover{filter:brightness(1.3);border-color:#ffd45e}
+#top .btn.sm{flex:none;height:26px;line-height:22px;padding:0 10px;font-size:12px}
+#top .btn.sm.armed{background:linear-gradient(#8a3a22,#4a1a0c);border-color:#ff8a5a;color:#fff}
+
+/* ---------- 战场 ---------- */
+#stage{position:absolute;left:0;right:0;top:40px;bottom:216px;background:#000}
+#game{display:block;width:100%;height:100%}
+
+/* ---------- 底部控制台 ---------- */
+#bottom{position:absolute;left:0;right:0;bottom:0;height:216px;display:flex;gap:8px;padding:8px;z-index:5;
+  background:linear-gradient(#35322a,#151411);border-top:3px solid #7b6230}
+#miniWrap{width:184px;height:184px;padding:3px;flex:none;align-self:center}
+#mini{width:100%;height:100%;display:block;cursor:crosshair;background:#10200c}
+#info{flex:1;min-width:0;display:flex;gap:10px;padding:8px;overflow:hidden}
+#portrait{width:112px;height:112px;flex:none;background:radial-gradient(circle,#3a3426,#0d0c0a);border:2px solid #7b6230}
+#infoText{flex:1;min-width:0;font-size:13px;line-height:1.55;overflow:hidden}
+#infoText h3{font-size:17px;color:#ffd45e;margin-bottom:3px;white-space:nowrap}
+#infoText .sub{color:#a89a6c;font-size:12px}
+#infoText .stats{color:#d8e6c0;margin-top:4px}
+#infoText .stats span{color:#ffd45e}
+#infoText p{color:#c9bb8e;margin-top:4px}
+
+/* 指令卡 4x3 */
+#cmd{width:268px;flex:none;display:grid;grid-template-columns:repeat(4,60px);grid-auto-rows:60px;gap:4px;padding:6px}
+.slot{position:relative;width:60px;height:60px;background:linear-gradient(#4a4433,#23201a);border:2px solid #6a5a34;
+  box-shadow:inset 0 0 8px rgba(0,0,0,.9);cursor:pointer}
+.slot:hover{border-color:#ffd45e;filter:brightness(1.2)}
+.slot.active{border-color:#7dff6a;box-shadow:inset 0 0 10px rgba(80,255,80,.5)}
+.slot.empty{cursor:default;background:#181612;border-color:#2c271c;box-shadow:inset 0 0 8px #000}
+.slot.empty:hover{border-color:#2c271c;filter:none}
+.slot canvas{position:absolute;left:2px;top:2px}
+.slot .hk{position:absolute;left:3px;top:1px;font:bold 12px Georgia,serif;color:#ffe9a0;text-shadow:0 0 3px #000,0 0 3px #000}
+.slot .cost{position:absolute;right:3px;bottom:1px;font:bold 12px Georgia,serif;color:#ffd45e;text-shadow:0 0 3px #000,0 0 3px #000}
+.slot.nomoney .cost{color:#ff5a4a}
+.slot.disabled{cursor:default;opacity:.55;filter:grayscale(.45)}
+.slot.disabled:hover{border-color:#6a5a34;filter:none}
+.slot.disabled .cost{color:#a8a49a}
+
+/* 右侧：波次与控制 */
+#side{width:250px;flex:none;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+#side h4{font-size:14px;color:#ffd45e;display:flex;justify-content:space-between}
+#wavePreview{flex:1;min-height:0;overflow:hidden;font-size:12px;line-height:1.3;color:#d5c79a}
+#wavePreview .row{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#wavePreview .dot{width:10px;height:10px;border-radius:50%;border:1px solid #000;flex:none}
+.btnRow{display:flex;gap:6px}
+.btn{flex:1;height:32px;line-height:28px;text-align:center;cursor:pointer;font-size:13px;font-weight:bold;color:#f3e6b8;
+  background:linear-gradient(#5a4c2c,#2a2416);border:2px solid #8a7038;border-radius:3px;white-space:nowrap}
+.btn:hover{filter:brightness(1.25);border-color:#ffd45e}
+.btn.big{height:40px;line-height:36px;font-size:15px;background:linear-gradient(#7a3a22,#3a170c);border-color:#c0713a}
+.btn.off{opacity:.45;cursor:default;filter:none}
+
+/* ---------- 悬浮提示 ---------- */
+#tip{position:absolute;display:none;max-width:270px;padding:8px 10px;font-size:13px;line-height:1.5;z-index:20;pointer-events:none;
+  background:rgba(12,12,10,.96);border:2px solid #8a7038;color:#e0d3a6}
+#tip h5{font-size:14px;color:#ffd45e;margin-bottom:2px}
+#tip .k{color:#9ad1ff}
+#tip .bad{color:#ff6a55}
+
+/* ---------- 遮罩 ---------- */
+#overlay{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle,rgba(20,16,8,.82),rgba(0,0,0,.95))}
+#overlay .box{width:min(640px,92vw);padding:26px 30px;text-align:center}
+#overlay h1{font-size:40px;color:#ffd45e;letter-spacing:4px;text-shadow:0 2px 0 #5a3a08,0 0 24px rgba(255,160,40,.5)}
+#overlay h2{font-size:17px;color:#c9b77a;margin:6px 0 16px;font-weight:normal;letter-spacing:2px}
+#overlay ul{text-align:left;margin:0 auto 18px;max-width:520px;line-height:1.9;font-size:14px;color:#ddd0a4;list-style:none}
+#overlay ul b{color:#ffd45e}
+#overlay .btn{display:inline-block;flex:none;padding:0 34px;height:46px;line-height:42px;font-size:18px}
+#overlay .stat{font-size:15px;color:#e6d8a8;margin-bottom:14px;line-height:1.8}
+#overlay .stat b{color:#ffd45e}
+.maps{display:flex;gap:12px;justify-content:center;margin:6px 0 18px}
+.mapcard{flex:1;max-width:190px;padding:12px 10px;cursor:pointer;text-align:center;
+  background:linear-gradient(#3a3426,#1a1812);border:2px solid #6a5a34;border-radius:4px}
+.mapcard:hover{border-color:#ffd45e;filter:brightness(1.18)}
+.mapcard h3{font-size:18px;color:#ffd45e;margin-bottom:4px}
+.mapcard .d{font-size:12px;margin-bottom:6px}
+.mapcard .d.easy{color:#7dff6a}.mapcard .d.hard{color:#ffb347}.mapcard .d.hell{color:#ff5a4a}
+.mapcard p{font-size:12px;line-height:1.5;color:#c9bb8e;min-height:54px}
+.mapcard .sp{font-size:12px;color:#9ad1ff;margin-top:6px}
+.ovBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ovBtns .btn{flex:none;padding:0 22px;height:42px;line-height:38px;font-size:16px}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <div class="res" title="黄金"><i class="ico-gold"></i><span id="gold" class="gold">0</span></div>
+  <div class="res" title="当前波次"><i class="ico-wave"></i><span id="wave">0 / 20</span></div>
+  <div class="res" title="王城生命"><i class="ico-life"></i><span id="lives">1000</span></div>
+  <div class="res" title="场上敌人"><i class="ico-foe"></i><span id="foes">0</span></div>
+  <div id="msg">准备建造防御塔，抵御兽人军团</div>
+  <div class="tierBox" title="难度可随时升降：越高敌人越强、特殊兵种越多、赏金越高">
+    难度 <span class="tbtn" id="tierDown">−</span><b id="tierName" class="gold">普通</b><span class="tbtn" id="tierUp">+</span>
+  </div>
+  <div class="res" title="威胁等级：敌人被过快消灭时自动提高，受损严重时降低"><i class="ico-foe" style="background:radial-gradient(circle at 35% 30%,#ffd0a0,#d0601c 60%,#5a1e06)"></i><span id="threat" class="gold">0</span></div>
+  <div class="btn sm" id="btnRestart" title="回到当前这一波开战前的状态">重开本波</div>
+  <div class="btn sm" id="btnQuit" title="退出本局，回到地图选择">退出重选</div>
+  <div class="btn sm" id="btnMusic" title="背景音乐开关">音乐 开</div>
+</div>
+
+<div id="stage"><canvas id="game"></canvas></div>
+
+<div id="bottom">
+  <div id="miniWrap" class="frame"><canvas id="mini" width="178" height="178"></canvas></div>
+
+  <div id="info" class="frame">
+    <canvas id="portrait" width="112" height="112"></canvas>
+    <div id="infoText"></div>
+  </div>
+
+  <div id="cmd" class="frame"></div>
+
+  <div id="side" class="frame">
+    <h4><span id="sideTitle">下一波</span><span id="sideTimer" class="gold"></span></h4>
+    <div id="wavePreview"></div>
+    <div class="btnRow">
+      <div class="btn big" id="btnWave" style="flex:2">开始第 1 波 <b>[空格]</b></div>
+    </div>
+    <div class="btnRow">
+      <div class="btn" id="btnPause">暂停 <b>[P]</b></div>
+      <div class="btn" id="btnSpeed">速度 x1 <b>[F]</b></div>
+      <div class="btn" id="btnMute">音效 开</div>
+    </div>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
+
+<div id="overlay">
+  <div class="box frame">
+    <h1 id="ovTitle">兽人入侵</h1>
+    <h2 id="ovSub">王 城 防 线 · 塔 防</h2>
+    <div id="ovBody"></div>
+    <div class="btn big" id="ovBtn">开 始 战 役</div>
+  </div>
+</div>
+
+<script src="js/enemy-data.js"></script>
+<script src="js/enemy-anim-meta.js"></script>
+<script src="js/data.js"></script>
+<script src="js/progression.js"></script>
+<script src="js/air-raid.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/art-core.js"></script>
+<script src="js/art-creeps.js"></script>
+<script src="js/art-towers.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/world.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
+
