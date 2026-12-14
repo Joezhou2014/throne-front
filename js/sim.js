@@ -89,6 +89,7 @@ TD.Game = (function () {
       }
       S.spawnQ.sort(function (a, b) { return a.t - b.t; });
     }
+    capBuildingSeekers();
     S.spawnClock = 0; S.waveActive = true; S.inBreak = false;
     S.ws = { kills: 0, fracSum: 0, reached: 0, castleDmg: 0 };
     A.play("horn");
@@ -429,6 +430,16 @@ TD.Game = (function () {
     if (wave < TD.BASH_WAVE || tier < 2) return false;
     const every = tier >= 5 ? 10 : tier >= 3 ? 12 : 16;
     return index % every === (wave * 3 + tier) % every;
+  }
+
+  function capBuildingSeekers() {
+    const cap = Math.floor(S.spawnQ.length * 0.12);
+    let count = S.spawnQ.filter(function (q) { return q.buildingSeeker; }).length;
+    if (count <= cap) return;
+    for (let i = S.spawnQ.length - 1; i >= 0 && count > cap; i--) {
+      if (!S.spawnQ[i].buildingSeeker) continue;
+      S.spawnQ[i].buildingSeeker = false; count--;
+    }
   }
 
   /* ---------- 怪物移动 / 拆塔 / 围攻王城 ---------- */

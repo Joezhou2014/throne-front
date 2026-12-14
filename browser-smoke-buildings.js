@@ -21,7 +21,7 @@ const path = require('path');
     TD.Game.startWave();
     const total = S.spawnQ.length;
     const seekers = S.spawnQ.filter(q => q.buildingSeeker).length;
-    check('seekerRatio', seekers / total <= 0.25, { seekers, total });
+    check('seekerRatio', seekers / total <= 0.13, { seekers, total });
     const q = S.spawnQ.find(x => x.buildingSeeker);
     check('hasSeeker', !!q, q);
     if (q) {
