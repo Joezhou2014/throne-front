@@ -1,6 +1,6 @@
 'use strict';
 /* ============ 深度优化：难度、动态经济、行为、解锁与高级塔 ============ */
-TD.TIER_STATS = { 1: { hp: 1.00, atk: 1.00, speed: 1.00, reward: 1.00, special: 0.00, count: 1.00 }, 2: { hp: 1.22, atk: 1.18, speed: 1.04, reward: 1.08, special: 0.14, count: 1.08 }, 3: { hp: 2.20, atk: 1.60, speed: 1.12, reward: 1.10, special: 0.45, count: 1.45 }, 4: { hp: 2.60, atk: 1.90, speed: 1.18, reward: 1.20, special: 0.58, count: 1.58 }, 5: { hp: 3.55, atk: 2.40, speed: 1.28, reward: 1.28, special: 0.78, count: 1.90 } };
+TD.TIER_STATS = { 1: { hp: 1.00, atk: 1.00, speed: 1.00, reward: 1.00, special: 0.00, count: 1.00 }, 2: { hp: 1.22, atk: 1.18, speed: 1.04, reward: 1.08, special: 0.14, count: 1.08 }, 3: { hp: 2.20, atk: 1.60, speed: 1.12, reward: 1.35, special: 0.45, count: 1.45 }, 4: { hp: 2.60, atk: 1.90, speed: 1.18, reward: 1.55, special: 0.58, count: 1.58 }, 5: { hp: 3.55, atk: 2.40, speed: 1.28, reward: 1.75, special: 0.78, count: 1.90 } };
 TD.UNIT_BEHAVIORS = {
   assassin: 'rush', wolfrider: 'rush', direwolf: 'rush',
   felguard: 'towerbuster', ogrelord: 'towerbuster', infernal: 'towerbuster',
@@ -182,4 +182,5 @@ TD.genWave = function (w, tier, threat, lanes) {
 };
 
 TD.MAP_SEED = { kingsroad: 0, twin: 1, siege: 2 };
+
 
