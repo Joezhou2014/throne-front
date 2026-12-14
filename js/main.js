@@ -13,7 +13,7 @@ TD.App = (function () {
     TD.Game.reset(curMap);
     TD.UI.resize();
     TD.UI.centerOn(TD.WORLD_W / 2, TD.WORLD_H / 2);
-    ovTitle.textContent = '兽人入侵';
+    ovTitle.textContent = '王座前线';
     ovSub.textContent = '王 城 防 线 · 选 择 战 场';
     ovBtn.style.display = 'none';
     let h = '<div class="maps">';
@@ -109,4 +109,5 @@ TD.App = (function () {
 
   return { start, showMenu };
 })();
+
 

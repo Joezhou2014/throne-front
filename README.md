@@ -1,4 +1,4 @@
-# 兽人入侵 · 王城防线
+# 王座前线 · Throne Front
 
 一个可直接在浏览器里玩的单页 RTS 塔防游戏。无需安装、无需账号，打开 GitHub Pages 即可开局。
 
@@ -29,9 +29,9 @@
 - `shots/`：游戏截图
 - `browser-smoke*.js`：可选的浏览器冒烟测试脚本
 
-## 反馈
+## 支持作者与反馈
 
-如果你遇到 bug、平衡问题或建议，欢迎联系：
+想支持作者，可以点一个 Star；有反馈、想法或合作，欢迎直接联系：
 
 - 邮箱：davidchow2014@163.com
 
@@ -40,3 +40,4 @@
 本项目为非商业的学习与娱乐项目。
 游戏中的 Warcraft III 风格素材仅用于个人学习与展示，相关版权归 Blizzard Entertainment 所有。
 本项目与 Blizzard Entertainment 无关联，也不代表其官方立场。
+
