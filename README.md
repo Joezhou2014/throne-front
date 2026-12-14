@@ -4,7 +4,7 @@
 
 ## 在线试玩
 
-- GitHub Pages：<https://joezhou2014.github.io/rts-td/>
+- 仓库：<https://github.com/Joezhou2014/throne-front>`n- GitHub Pages：<https://joezhou2014.github.io/throne-front/>
 
 ## 玩法简介
 
@@ -40,4 +40,6 @@
 本项目为非商业的学习与娱乐项目。
 游戏中的 Warcraft III 风格素材仅用于个人学习与展示，相关版权归 Blizzard Entertainment 所有。
 本项目与 Blizzard Entertainment 无关联，也不代表其官方立场。
+
+
 
