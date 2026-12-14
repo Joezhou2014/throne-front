@@ -73,15 +73,19 @@ TD.Game = (function () {
     const spawnGap = TD.spawnGap(S.tier, W.paths.length);
     let clock = 0;
     S.spawnQ = [];
+    let groundSeekerIndex = 0;
     for (const g of info.groups) {
       const behavior = g[2] || "";
-      for (let i = 0; i < g[1]; i++) S.spawnQ.push({ t: clock + i * spawnGap, type: g[0], path: S.spawnIdx++ % W.paths.length, behavior: behavior });
+      for (let i = 0; i < g[1]; i++) {
+        const unitIndex = groundSeekerIndex++;
+        S.spawnQ.push({ t: clock + i * spawnGap, type: g[0], path: S.spawnIdx++ % W.paths.length, behavior: behavior, buildingSeeker: isBuildingSeeker(g[0], behavior, unitIndex, false, S.tier, S.wave) });
+      }
       clock += g[1] * spawnGap + TD.GROUP_GAP;
     }
     if (TD.buildAirRaids) {
       const raids = TD.buildAirRaids(S.wave, S.tier, S.weatherSeed, W.paths.length);
       for (const raid of raids) {
-        for (let i = 0; i < raid.count; i++) S.spawnQ.push({ t: raid.t + i * 0.45, type: raid.type, path: raid.path, behavior: '', air: true });
+        for (let i = 0; i < raid.count; i++) S.spawnQ.push({ t: raid.t + i * 0.45, type: raid.type, path: raid.path, behavior: '', buildingSeeker: i === 0, air: true });
       }
       S.spawnQ.sort(function (a, b) { return a.t - b.t; });
     }
@@ -171,7 +175,7 @@ TD.Game = (function () {
       type: type, def: d, hp: hp, maxHp: hp, path: pi, ptotal: ptotal, prog: prog || 0,
       x: 0, y: 0, dx: 1, dy: 0, slowT: 0, slowF: 0, flash: 0, seed: Math.random() * 10,
       healT: 1 + Math.random() * 1.5, lane: (Math.random() - 0.5) * 16, dead: false,
-      deathT: 0, deathDur: deathDur(type), behavior: beh,
+      deathT: 0, deathDur: deathDur(type), behavior: beh, goal: "castle",
       speedMul: stats.speed * (beh === "rush" ? 1.15 : 1), atkMul: stats.atk,
       bashCd: 1 + Math.random(), stunT: 0, lunge: 0, siege: false, atkCd: 0.8, dodgeT: 0,
       burnT: 0, burnDmg: 0, curseT: 0, curseF: 0, castT: 1 + Math.random()
@@ -190,7 +194,7 @@ TD.Game = (function () {
       type: type, def: d, hp: hp, maxHp: hp, path: pi, ptotal: 1, prog: 0,
       x: start.x, y: start.y, dx: dx / dist, dy: dy / dist, slowT: 0, slowF: 0,
       flash: 0, seed: Math.random() * 10, healT: 2, lane: 0, dead: false,
-      deathT: 0, deathDur: deathDur(type), behavior: '',
+      deathT: 0, deathDur: deathDur(type), behavior: '', goal: 'castle',
       speedMul: stats.speed, atkMul: stats.atk, bashCd: 2, stunT: 0, lunge: 0,
       siege: false, atkCd: 0.4, dodgeT: 0, burnT: 0, burnDmg: 0,
       curseT: 0, curseF: 0, castT: 2, air: true, airDist: dist
@@ -216,7 +220,7 @@ TD.Game = (function () {
     A.play('death:' + (c.type === 'mslime' ? 'slime' : c.type));
     A.play('coin');
     if (c.def.split) { // 分裂
-      for (let i = 0; i < c.def.split; i++) spawn('mslime', c.path, Math.max(0, c.prog - 10 + i * 14));
+      for (let i = 0; i < c.def.split; i++) { spawn("mslime", c.path, Math.max(0, c.prog - 10 + i * 14)); S.creeps[S.creeps.length - 1].goal = c.goal; }
       fx('ring', { x: c.x, y: c.y, r: 26, col: 'rgba(130,255,140,0.9)', life: 0.4 });
     }
   }
@@ -403,6 +407,29 @@ TD.Game = (function () {
     }
     return best;
   }
+  function buildingReach(c) {
+    if (c.def.flying) return 2;
+    return c.def.attackType === "normal" ? 1 : 2;
+  }
+  function nearestBuilding(x, y, reachTiles, preferFarm) {
+    const max = reachTiles * T + 8;
+    let best = null, bestScore = Infinity;
+    for (const tw of S.towers) {
+      const d = Math.hypot(tw.x - x, tw.y - y);
+      if (d > max) continue;
+      const score = preferFarm && tw.type === "farm" ? d * 0.65 : d;
+      if (score < bestScore) { bestScore = score; best = tw; }
+    }
+    return best;
+  }
+  function isBuildingSeeker(type, behavior, index, air, tier, wave) {
+    if (air) return index === 0;
+    if (type === "sapper") return true;
+    if (behavior === "towerbuster") return index === 0;
+    if (wave < TD.BASH_WAVE || tier < 2) return false;
+    const every = tier >= 5 ? 10 : tier >= 3 ? 12 : 16;
+    return index % every === (wave * 3 + tier) % every;
+  }
 
   /* ---------- 怪物移动 / 拆塔 / 围攻王城 ---------- */
   function updateCreeps(dt) {
@@ -428,6 +455,17 @@ TD.Game = (function () {
       if (c.stunT > 0) { c.stunT -= dt; continue; }
 
       if (c.air && !c.siege) {
+        if (c.goal === "building") {
+          const tw = nearestBuilding(c.x, c.y, buildingReach(c), true);
+          if (tw) {
+            const d = Math.hypot(tw.x - c.x, tw.y - c.y);
+            if (d <= buildingReach(c) * T + 8) {
+              c.atkCd -= dt;
+              if (c.atkCd <= 0) { c.atkCd = c.def.atkRate || 1.2; hitTower(tw, Math.max(1, Math.round((c.def.bash || 18) * c.atkMul * (1 + 0.08 * (S.wave - 1)) * (TD.Weather.effects ? TD.Weather.effects().damage : 1))), c); A.play(attackSfx(c)); }
+              continue;
+            }
+          }
+        }
         const ax = tc.x - c.x, ay = tc.y - c.y, ad = Math.max(1, Math.hypot(ax, ay));
         c.dx = ax / ad; c.dy = ay / ad;
         const step = c.def.speed * c.speedMul * wx.speed * (1 - c.slowF) * dt;
@@ -442,11 +480,11 @@ TD.Game = (function () {
         continue;
       }
 
-      if (c.behavior === "towerbuster") {
-        const tw = nearestTower(c.x, c.y, 78);
+      if (c.goal === "building" && c.behavior === "towerbuster") {
+        const tw = nearestBuilding(c.x, c.y, buildingReach(c), c.def.flying);
         if (tw) {
           const d = Math.hypot(tw.x - c.x, tw.y - c.y);
-          if (d <= 54) {
+          if (d <= buildingReach(c) * T + 8) {
             c.atkCd -= dt;
             if (c.atkCd <= 0) {
               c.atkCd = 1.45; c.lunge = 0.28;
@@ -457,8 +495,8 @@ TD.Game = (function () {
           }
         }
       }
-      if (c.behavior === "suicider") {
-        const tw = nearestTower(c.x, c.y, 44);
+      if (c.goal === "building" && c.behavior === "suicider") {
+        const tw = nearestBuilding(c.x, c.y, buildingReach(c), c.def.flying);
         const dc = Math.hypot(tc.x - c.x, tc.y - c.y);
         if (tw) {
           hitTower(tw, Math.max(1, Math.round((c.def.bash || 35) * c.atkMul * 2.2 * (1 + 0.06 * (S.wave - 1)))), c);
@@ -487,10 +525,10 @@ TD.Game = (function () {
       }
 
       c.bashCd -= dt;
-      if (c.bashCd <= 0 && c.behavior !== "rush") {
+      if (c.goal === "building" && c.bashCd <= 0) {
         c.bashCd = 1.2;
         if (c.def.bash && (c.def.siege || S.wave >= TD.BASH_WAVE)) {
-          const tw = nearestTower(c.x, c.y, 60);
+          const tw = nearestBuilding(c.x, c.y, buildingReach(c), c.def.flying);
           if (tw && (c.def.siege || Math.random() < TD.BASH_CHANCE)) {
             c.stunT = 0.7; c.lunge = 0.3;
             hitTower(tw, Math.round(c.def.bash * c.atkMul * (1 + 0.08 * (S.wave - 1)) * wx.damage), c);
@@ -770,6 +808,7 @@ TD.Game = (function () {
         const q = S.spawnQ.shift();
         if (q.air) spawnAir(q.type, q.path);
         else spawn(q.type, q.path, 0, q.behavior);
+        const c = S.creeps[S.creeps.length - 1]; c.goal = q.buildingSeeker ? 'building' : 'castle';
       }
     } else if (S.inBreak) {
       S.breakT -= dt;
