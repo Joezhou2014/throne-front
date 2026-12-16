@@ -79,6 +79,42 @@ html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
 .btn.big{height:40px;line-height:36px;font-size:15px;background:linear-gradient(#7a3a22,#3a170c);border-color:#c0713a}
 .btn.off{opacity:.45;cursor:default;filter:none}
 
+/* ---------- 支持作者 / 买活 ---------- */
+.supportCard{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 14px;text-align:left;
+  background:linear-gradient(135deg,rgba(74,58,29,.98),rgba(21,18,14,.98));border:2px solid #8a7038;border-radius:4px;
+  box-shadow:inset 0 0 0 1px #0a0a09,0 10px 26px rgba(0,0,0,.55)}
+.supportText{flex:1;min-width:0}
+.supportKicker{font:bold 10px Georgia,serif;letter-spacing:2px;color:#b9a865}
+.supportCard h3{font-size:19px;color:#ffd45e;margin:3px 0 5px}
+.supportCard p{font-size:12.5px;line-height:1.55;color:#d2c493}
+.supportMeta{display:flex;gap:8px;align-items:center;font-size:12px;color:#c7b782;margin:7px 0 5px}
+.supportMeta b{color:#ffd45e}
+.supportCard a{font-size:12px;color:#9ad1ff;text-decoration:none}
+.supportCard a:hover{text-decoration:underline}
+.supportQR{width:128px;height:128px;flex:none;padding:6px;background:#fff;border:2px solid #b7a569;border-radius:3px;
+  box-shadow:0 0 0 2px #252017,0 0 18px rgba(255,190,70,.24)}
+.supportQR img{display:block;width:100%;height:100%;object-fit:contain}
+.payModal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(circle,rgba(34,17,8,.86),rgba(0,0,0,.96))}
+.payBox{width:min(430px,94vw);max-height:92vh;overflow:auto;padding:20px 22px;text-align:center;
+  background:linear-gradient(#332b21,#141110)}
+.payCrown{font-size:36px;line-height:1;color:#ffd45e;text-shadow:0 0 18px rgba(255,180,60,.55)}
+.payBox h3{font-size:24px;color:#ffd45e;margin:5px 0 7px}
+.payLead{font-size:13.5px;color:#dccfa3;line-height:1.6;margin-bottom:10px}
+.payQR{width:220px;height:220px;margin:0 auto;padding:10px;background:#fff;border:2px solid #b7a569;border-radius:3px;
+  box-shadow:0 0 0 3px #251d13,0 0 26px rgba(255,180,60,.24)}
+.payQR img{display:block;width:100%;height:100%;object-fit:contain}
+.payAmount{margin:10px 0 8px;font:bold 25px Georgia,serif;color:#ffd45e}
+.payRules{margin:0 0 12px;padding-left:20px;text-align:left;font-size:12.5px;line-height:1.8;color:#d2c493}
+.payRules b{color:#ffd45e}
+.payBtns{display:flex;gap:8px}
+.payBtns .btn{height:42px;line-height:38px;font-size:15px}
+.payBtns .btn.ghost{background:linear-gradient(#39342a,#181511);border-color:#6f5a2a;color:#d8c898}
+.payNote{font-size:11.5px;line-height:1.55;color:#a89a6c;margin:10px 0 7px}
+.payMail{font-size:12px;color:#9ad1ff;text-decoration:none}
+.payMail:hover{text-decoration:underline}
+@media (max-height:820px){.supportCard{margin-bottom:10px}.supportQR{width:104px;height:104px}.supportCard p{display:none}}
+
 /* ---------- 悬浮提示 ---------- */
 #tip{position:absolute;display:none;max-width:270px;padding:8px 10px;font-size:13px;line-height:1.5;z-index:20;pointer-events:none;
   background:rgba(12,12,10,.96);border:2px solid #8a7038;color:#e0d3a6}
@@ -180,6 +216,7 @@ html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
 <script src="js/world.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/payment.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/main.js"></script>

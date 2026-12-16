@@ -18,7 +18,7 @@ TD.Game = (function () {
     S = {
       mapKey: mapKey, time: 0, gold: TD.START_GOLD,
       castle: { hp: C.maxHp, max: C.maxHp, armor: 0, guard: 0, guardCd: 0, repairCd: 0, repairCount: 0, shake: 0, flash: 0 },
-      tier: MAP.tier, threat: 0, farmBuild: 0, unlocked: {}, weatherSeed: seed,
+      tier: MAP.tier, threat: 0, farmBuild: 0, unlocked: {}, weatherSeed: seed, reviveCount: 0,
       wave: 0, waveActive: false, waveInfo: null, spawnQ: [], spawnClock: 0, spawnIdx: 0,
       inBreak: false, breakT: 0,
       ws: { kills: 0, fracSum: 0, reached: 0, castleDmg: 0 },
@@ -131,6 +131,19 @@ TD.Game = (function () {
     if (TD.Weather && TD.Weather.reset) TD.Weather.reset(S.weatherSeed, S.tier);
     say("回到第 " + (S.wave + 1) + " 波开战前");
     return true;
+  }
+
+  /* 困难及以上：扫码买活，回到本波开战前并赠送黄金 */
+  function paidRestartWave() {
+    if (S.tier < 2 || S.over === 'win') return null;
+    const count = (S.reviveCount || 0) + 1;
+    if (!restartWave()) return null;
+    const baseGold = 288, bonusGold = count > 10 ? 1000 : 0, total = baseGold + bonusGold;
+    S.reviveCount = count;
+    S.gold += total;
+    S.stats.earned += total;
+    say('买活成功：获得 <b>' + total + '</b> 黄金，回到第 ' + (S.wave + 1) + ' 波开战前');
+    return { count: count, goldAwarded: total, baseGold: baseGold, bonusGold: bonusGold, gold: S.gold };
   }
 
   function endWave() {
@@ -838,7 +851,7 @@ TD.Game = (function () {
   }
 
   return {
-    reset, update, startWave, callWave, earlyBonus, previewWave, restartWave, setTier,
+    reset, update, startWave, callWave, earlyBonus, previewWave, restartWave, paidRestartWave, setTier,
     canBuild, buildReason, isUnlocked, buildCost, build, upgrade, sell, upCost, sellValue, repairCost, repairTower, towerAt,
     castleRepair, castleRepairCost, castleArmor, castleGuard, spawn, spawnAir,
     map: function () { return MAP; },

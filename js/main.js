@@ -16,7 +16,7 @@ TD.App = (function () {
     ovTitle.textContent = '王座前线';
     ovSub.textContent = '王 城 防 线 · 选 择 战 场';
     ovBtn.style.display = 'none';
-    let h = '<div class="maps">';
+    let h = TD.Pay.supportCard() + '<div class="maps">';
     for (const k of TD.MAP_ORDER) {
       const m = TD.MAPS[k], cls = m.tier === 1 ? 'easy' : m.tier === 2 ? 'hard' : 'hell';
       h += '<div class="mapcard" data-map="' + k + '"><h3>' + m.name + '</h3><div class="d ' + cls + '">' + m.diff + ' · 初始难度 ' + TD.TIERS[m.tier] +
@@ -53,13 +53,18 @@ TD.App = (function () {
     ovTitle.textContent = win ? '胜 利' : '王城陷落';
     ovSub.textContent = win ? '兽 人 军 团 已 被 击 退' : '防 线 在 第 ' + S.wave + ' 波 失 守';
     ovBtn.style.display = 'none';
+    const paidRevive = !win && S.tier >= TD.Pay.config.minTier;
     ovBody.innerHTML = '<div class="stat">击杀 <b>' + S.stats.kills + '</b> · 建造 <b>' + S.stats.built + '</b> · 被毁 <b>' + S.stats.lost +
       '</b> · 累计收入 <b>' + S.stats.earned + '</b><br>难度 <b>' + TD.TIERS[S.tier] + '</b> · 威胁 <b>' + S.threat + '</b> · 王城剩余 <b>' + Math.ceil(S.castle.hp) + '</b></div>' +
-      '<div class="ovBtns">' + (win ? '' : '<div class="btn big" id="ovRetry">重 开 本 波</div>') +
+      '<div class="ovBtns">' + (win ? '' : '<div class="btn big" id="ovRetry">' + (paidRevive ? '扫码买活 ¥1' : '重 开 本 波') + '</div>') +
       '<div class="btn big" id="ovAgain">重新开始本图</div><div class="btn big" id="ovMenu">返 回 选 图</div></div>';
     ov.style.display = 'flex';
     const retry = $('ovRetry');
     if (retry) retry.addEventListener('click', function () {
+      if (paidRevive) {
+        TD.Pay.openRevive(function () { overShown = false; ov.style.display = 'none'; });
+        return;
+      }
       if (TD.Game.restartWave()) { overShown = false; ov.style.display = 'none'; }
     });
     $('ovAgain').addEventListener('click', function () { start(curMap); });

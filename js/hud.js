@@ -205,6 +205,12 @@ TD.HUD = (function () {
     state.speed = state.speed % 3 + 1;
     $('btnSpeed').innerHTML = '速度 x' + state.speed + ' <b>[F]</b>';
   }
+  function updateRestartButton() {
+    const S = G.S(), paid = S.tier >= TD.Pay.config.minTier;
+    if (armed === 'btnRestart') return;
+    $('btnRestart').textContent = paid ? '买活 ¥1' : '重开本波';
+    $('btnRestart').title = paid ? '支付 ¥1 买活，回到本波开战前并获得黄金' : '回到当前这一波开战前的状态';
+  }
   function disarm() { if (armedReset) armedReset(); armed = null; armedReset = null; }
   function armBtn(id, fn) { // 二次确认
     if (armed === id) { disarm(); fn(); return; }
@@ -287,6 +293,13 @@ TD.HUD = (function () {
     $('tierUp').addEventListener('click', function () { G.setTier(1); A.play('click'); });
     $('tierDown').addEventListener('click', function () { G.setTier(-1); A.play('click'); });
     $('btnRestart').addEventListener('click', function () {
+      if (G.S().tier >= TD.Pay.config.minTier) {
+        TD.Pay.openRevive(function () {
+          ui.sel = null; ui.multi = []; ui.build = null;
+          if (state.paused) togglePause();
+        });
+        return;
+      }
       armBtn('btnRestart', function () {
         if (G.restartWave()) { ui.sel = null; ui.build = null; if (state.paused) togglePause(); }
         else deny();
@@ -452,6 +465,7 @@ TD.HUD = (function () {
     setHTML('msg', S.msg || (S.waveActive ? '第 ' + S.wave + ' 波进攻中' : '布防阶段'));
     set('tierName', TD.TIERS[S.tier]);
     set('threat', S.threat + ' / ' + TD.THREAT_MAX);
+    updateRestartButton();
 
     const can = !S.over && !S.waveActive && S.wave < TD.WAVES, bonus = G.earlyBonus();
     setHTML('btnWave', S.waveActive ? '战斗进行中…' : S.wave >= TD.WAVES ? '战役结束' :
