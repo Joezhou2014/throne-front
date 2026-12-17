@@ -28,6 +28,8 @@ const path = require('path');
     loadingText: document.body.innerText.includes('原生素材加载中')
   }));
 
+  await page.click('.mapcard[data-map="twin"]');
+  const blockedByGate = await page.evaluate(() => TD.HUD.state.started === false && document.querySelectorAll('.mapcard').length === 3);
   await page.waitForFunction(() => Array.from(document.querySelectorAll('.mapcard .start')).every(b => !b.classList.contains('off')), null, { timeout: 120000 });
   await page.click('.mapcard[data-map="twin"] .start');
   await page.waitForFunction(() => TD.HUD.state.started === true, null, { timeout: 10000 });
@@ -37,11 +39,11 @@ const path = require('path');
     map: TD.Game.map().name
   }));
 
-  const audit = { initial, entered, errors: errs };
+  const audit = { initial, blockedByGate, entered, errors: errs };
   console.log('loading audit', JSON.stringify(audit));
   await browser.close();
 
   const passed = initial.support && initial.mapCards === 3 && initial.disabledStarts && initial.loadingText &&
-    entered.started && entered.overlayHidden && entered.map === '双门峡谷' && errs.length === 0;
+    blockedByGate && entered.started && entered.overlayHidden && entered.map === '双门峡谷' && errs.length === 0;
   if (!passed) process.exitCode = 1;
 })().catch(err => { console.error('FAILED', err); process.exit(1); });

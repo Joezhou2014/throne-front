@@ -17,7 +17,7 @@ require('fs').mkdirSync(dir, { recursive: true });
   await page.waitForTimeout(600);
   await page.screenshot({ path: path.join(dir, '1-menu.png') });
 
-  await page.click('.mapcard[data-map="' + map + '"]');
+  await page.click('.mapcard[data-map="' + map + '"] .start');
   await page.waitForTimeout(400);
   const box = await page.locator('#game').boundingBox();
   const click = async (fx, fy) => { await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy); await page.waitForTimeout(90); };

@@ -26,12 +26,13 @@ TD.App = (function () {
       '<b>1-0 / Q</b> 建造 · <b>U</b> 升级 · <b>X</b> 出售 · <b>R</b> 修理 · <b>C</b> 选中王城 · <b>空格</b> 开战 · <b>WASD</b> 平移 · <b>滚轮</b> 缩放</div>';
     ovBody.innerHTML = h;
     ov.style.display = 'flex';
-    ovBody.querySelectorAll('.mapcard').forEach(function (el) {
-      el.addEventListener('click', function () { start(el.dataset.map); });
+    ovBody.querySelectorAll('.mapcard .start').forEach(function (el) {
+      el.addEventListener('click', function () { start(el.closest('.mapcard').dataset.map); });
     });
   }
 
   function start(mapKey) {
+    if (!assetsReady) return;
     curMap = mapKey;
     TD.audio.unlock();
     TD.Game.reset(mapKey);
