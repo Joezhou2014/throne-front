@@ -95,16 +95,21 @@ TD.App = (function () {
   TD.HUD.state.onQuit = showMenu;
   ovBtn.style.display = 'none';
   ovBody.innerHTML = '';
-  TD.ART.init();
-  showMenu();
-  last = performance.now();
-  requestAnimationFrame(frame);
   TD.ASSETS.load().then(function () {
     return TD.audio.load();
   }).then(function () {
     return TD.Weather.load();
+  }).then(function () {
+    TD.ART.init();
+    showMenu();
+    last = performance.now();
+    requestAnimationFrame(frame);
   }).catch(function (e) {
-    console.warn('Background assets failed; fallback art/audio remains active.', e);
+    console.error(e);
+    TD.ART.init();
+    showMenu();
+    last = performance.now();
+    requestAnimationFrame(frame);
   });
 
   return { start, showMenu };
