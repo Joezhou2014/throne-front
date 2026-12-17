@@ -107,9 +107,16 @@ html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
 .payAmount{margin:10px 0 8px;font:bold 25px Georgia,serif;color:#ffd45e}
 .payRules{margin:0 0 12px;padding-left:20px;text-align:left;font-size:12.5px;line-height:1.8;color:#d2c493}
 .payRules b{color:#ffd45e}
-.payBtns{display:flex;gap:8px}
-.payBtns .btn{height:42px;line-height:38px;font-size:15px}
-.payBtns .btn.ghost{background:linear-gradient(#39342a,#181511);border-color:#6f5a2a;color:#d8c898}
+.payLink{display:block;margin:10px auto 12px;padding:0 24px;height:40px;line-height:36px;font-size:15px;font-weight:bold;
+  color:#ffd45e;text-decoration:none;background:linear-gradient(#7a3a22,#3a170c);border:2px solid #c0713a;border-radius:3px}
+.payLink:hover{filter:brightness(1.15)}
+.payVerifyBox,.payCodeBox{display:grid;gap:8px;margin:12px 0;text-align:left}
+.payVerifyBox label,.payCodeBox label{display:grid;gap:4px;font-size:12px;color:#d2c493}
+.payVerifyBox input,.payCodeBox input{height:34px;padding:0 10px;font-size:14px;color:#f0e2b6;
+  background:#151310;border:2px solid #6f5a2a;border-radius:3px;outline:none}
+.payVerifyBox input:focus,.payCodeBox input:focus{border-color:#ffd45e}
+.payVerifyBox .btn,.payCodeBox .btn{height:40px;line-height:36px;font-size:14px}
+.payVerifyBox .btn.ghost,.payCodeBox .btn.ghost{background:linear-gradient(#39342a,#181511);border-color:#6f5a2a;color:#d8c898}
 .payNote{font-size:11.5px;line-height:1.55;color:#a89a6c;margin:10px 0 7px}
 .payMail{font-size:12px;color:#9ad1ff;text-decoration:none}
 .payMail:hover{text-decoration:underline}

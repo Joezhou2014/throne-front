@@ -60,11 +60,20 @@ const path = require('path');
     amount: document.getElementById('payModal').innerText.includes('¥1.00'),
     rules: document.getElementById('payModal').innerText.includes('第 11 次开始'),
     mail: document.getElementById('payModal').innerText.includes('davidchow2014@163.com'),
-    qrLoaded: (() => { const q = document.querySelector('#payModal .payQR img'); return !!q && q.complete && q.naturalWidth > 0; })()
+    qrLoaded: (() => { const q = document.querySelector('#payModal .payQR img'); return !!q && q.complete && q.naturalWidth > 0; })(),
+    payLink: document.getElementById('payOpen').href,
+    orderInput: !!document.getElementById('payOrder'),
+    contactInput: !!document.getElementById('payContact'),
+    codeInput: !!document.getElementById('payCode'),
+    submitButton: !!document.getElementById('paySubmit'),
+    useCodeButton: !!document.getElementById('payUseCode')
   }));
   await page.screenshot({ path: path.join(__dirname, 'shots', 'payment-modal.png') });
   await page.locator('#payModal .payQR img').screenshot({ path: path.join(__dirname, 'shots', 'payment-qr-element.png') });
-  await page.click('#payConfirm');
+  await page.fill('#payOrder', 'TEST-ORDER-0001');
+  await page.fill('#payContact', 'test@example.com');
+  await page.fill('#payCode', 'TF-TEST-0001');
+  await page.click('#payUseCode');
   await page.waitForTimeout(200);
   const firstPaid = await page.evaluate(() => {
     const S = TD.Game.S();
@@ -80,7 +89,10 @@ const path = require('path');
   const beforeEleventh = await page.evaluate(() => TD.Game.S().gold);
   await page.click('#btnRestart');
   await page.waitForSelector('#payModal', { state: 'visible', timeout: 5000 });
-  await page.click('#payConfirm');
+  await page.fill('#payOrder', 'TEST-ORDER-0011');
+  await page.fill('#payContact', 'test@example.com');
+  await page.fill('#payCode', 'TF-TEST-0011');
+  await page.click('#payUseCode');
   await page.waitForTimeout(200);
   const eleventh = await page.evaluate(() => ({ count: TD.Game.S().reviveCount, gold: TD.Game.S().gold, active: TD.Game.S().waveActive }));
 
@@ -93,7 +105,10 @@ const path = require('path');
   }));
   await page.click('#ovRetry');
   await page.waitForSelector('#payModal', { state: 'visible', timeout: 5000 });
-  await page.click('#payConfirm');
+  await page.fill('#payOrder', 'TEST-ORDER-0012');
+  await page.fill('#payContact', 'test@example.com');
+  await page.fill('#payCode', 'TF-TEST-0012');
+  await page.click('#payUseCode');
   await page.waitForTimeout(200);
   const overRevived = await page.evaluate(() => ({
     overlayHidden: getComputedStyle(document.getElementById('overlay')).display === 'none',
@@ -108,7 +123,9 @@ const path = require('path');
 
   const passed = menu.amount && menu.mail && menu.qrLoaded && menu.visible &&
     freeRestart.modalHidden && freeRestart.revives === 0 &&
-    firstModal.amount && firstModal.rules && firstModal.mail && firstPaid.count === 1 && firstPaid.gold - beforeFirst === 288 &&
+    firstModal.amount && firstModal.rules && firstModal.mail && firstModal.payLink === 'https://qr.alipay.com/45t17024gmzpya3jk8rji6e' &&
+    firstModal.orderInput && firstModal.contactInput && firstModal.codeInput && firstModal.submitButton && firstModal.useCodeButton &&
+    firstPaid.count === 1 && firstPaid.gold - beforeFirst === 288 &&
     eleventh.count === 11 && eleventh.active === false && eleventh.gold - beforeEleventh === 1288 &&
     overState.retryText.includes('扫码买活') && overRevived.overlayHidden && overRevived.over === null && errs.length === 0;
   if (!passed) process.exitCode = 1;
