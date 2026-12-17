@@ -172,7 +172,8 @@ require('fs').mkdirSync(dir, { recursive: true });
   await page.click('#btnMusic'); await page.waitForTimeout(600);
   console.log('bgm resumed', JSON.stringify(await bgmState()));
 
-  // 重开本波（两次点击）
+  // 重开本波（普通难度下测试，避免高难度买活弹窗遮挡）
+  await page.evaluate(() => { while (TD.Game.S().tier > 1) TD.Game.setTier(-1); });
   await page.click('#btnRestart'); await page.waitForTimeout(100); await page.click('#btnRestart'); await page.waitForTimeout(300);
   const st2 = await page.evaluate(() => { const S = TD.Game.S(); return { gold: S.gold, wave: S.wave, active: S.waveActive, creeps: S.creeps.length, castle: S.castle.hp, towers: S.towers.length }; });
   console.log('after restart', JSON.stringify(st2));
