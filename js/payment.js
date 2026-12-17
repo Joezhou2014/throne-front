@@ -10,7 +10,8 @@ TD.Pay = (function () {
     minTier: 2,
     email: 'davidchow2014@163.com',
     payUrl: 'https://qr.alipay.com/45t17024gmzpya3jk8rji6e',
-    qrAsset: 'assets/payment-qr.png'
+    qrAsset: 'assets/payment-qr.png',
+    mockMode: new URLSearchParams(window.location.search).get('mockpay') === '1'
   };
   let modal = null, reviveCallback = null;
 
@@ -31,13 +32,18 @@ TD.Pay = (function () {
 
   function modalHtml() {
     const S = TD.Game.S(), count = S.reviveCount || 0;
+    const mock = config.mockMode;
+    const payActionHtml = mock
+      ? '<div class="payLink mockPayLink">Mock 模式不发起真实付款</div>'
+      : '<a class="payLink" id="payOpen" href="' + config.payUrl + '" target="_blank" rel="noopener">打开支付宝付款页</a>';
     return '<div class="payBox frame">'
+      + (mock ? '<div class="mockBadge">MOCK 联调模式</div>' : '')
       + '<div class="payCrown">♛</div>'
       + '<h3>买活 · 回到本波</h3>'
       + '<p class="payLead">支付 ' + config.amountLabel + '，领取 +' + nextReward() + ' 黄金，防线从本波开战前继续。</p>'
       + '<div class="payQR"><img src="' + config.qrAsset + '" alt="收款二维码"></div>'
       + '<div class="payAmount">' + config.amountLabel + '</div>'
-      + '<a class="payLink" id="payOpen" href="' + config.payUrl + '" target="_blank" rel="noopener">打开支付宝付款页</a>'
+      + payActionHtml
       + '<ul class="payRules">'
       + '<li>每次买活固定赠送 <b>' + config.goldPerRevive + ' 黄金</b></li>'
       + '<li>第 <b>' + (config.bonusThreshold + 1) + ' 次开始</b>，每次额外赠送 <b>' + config.bonusGold + ' 黄金</b></li>'
@@ -46,13 +52,16 @@ TD.Pay = (function () {
       + '<div class="payVerifyBox">'
       + '<label>支付宝交易号<input id="payOrder" type="text" placeholder="支付后可在支付宝账单中复制"></label>'
       + '<label>联系邮箱<input id="payContact" type="email" placeholder="用于接收买活码"></label>'
-      + '<div class="btn big ghost" id="paySubmit">提交人工核验</div>'
+      + '<div class="btn big ghost" id="paySubmit">' + (mock ? '模拟支付成功' : '提交人工核验') + '</div>'
+      + (mock ? '<p class="payMockHint" id="payMockHint">点击后自动生成测试交易号与买活码，用于联调，不发起真实付款。</p>' : '')
       + '</div>'
       + '<div class="payCodeBox">'
-      + '<label>买活码<input id="payCode" type="text" placeholder="作者核验后发送给你"></label>'
+      + '<label>买活码<input id="payCode" type="text" placeholder="' + (mock ? '点击“模拟支付成功”后自动生成' : '作者核验后发送给你') + '"></label>'
       + '<div class="btn big" id="payUseCode">使用买活码复活</div>'
       + '</div>'
-      + '<p class="payNote">静态网页无法自动查询支付宝订单。请先付款，再提交交易号；作者人工核验后会回复买活码。</p>'
+      + '<p class="payNote">' + (mock
+        ? 'Mock 联调模式仅验证买活流程：自动生成测试数据，不核验真实支付，也不会发送邮件。'
+        : '静态网页无法自动查询支付宝订单。请先付款，再提交交易号；作者人工核验后会回复买活码。') + '</p>'
       + '<a class="payMail" href="mailto:' + config.email + '">反馈邮箱：' + config.email + '</a>'
       + '</div>';
   }
@@ -95,6 +104,18 @@ TD.Pay = (function () {
   }
 
   function submitVerification() {
+    if (config.mockMode) {
+      const stamp = Date.now().toString(36).toUpperCase();
+      const nonce = Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
+      const order = 'MOCK-ORDER-' + stamp + '-' + nonce;
+      const code = 'MOCK-CODE-' + stamp + '-' + nonce;
+      const contact = 'mock@throne-front.local';
+      document.getElementById('payOrder').value = order;
+      document.getElementById('payContact').value = contact;
+      document.getElementById('payCode').value = code;
+      document.getElementById('payMockHint').textContent = 'Mock 支付成功：测试数据已生成，可直接使用买活码复活。';
+      return true;
+    }
     const order = document.getElementById('payOrder').value.trim();
     const contact = document.getElementById('payContact').value.trim();
     if (!order || !contact) { alert('请填写支付宝交易号和联系邮箱'); return false; }
