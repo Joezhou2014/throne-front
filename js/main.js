@@ -4,7 +4,7 @@ TD.App = (function () {
   const $ = function (id) { return document.getElementById(id); };
   const ov = $('overlay'), ovTitle = $('ovTitle'), ovSub = $('ovSub'), ovBody = $('ovBody'), ovBtn = $('ovBtn');
   const STEP = 1 / 60;
-  let last = 0, acc = 0, curMap = 'kingsroad', overShown = false, started = false;
+  let last = 0, acc = 0, curMap = 'kingsroad', overShown = false, started = false, assetsReady = false;
 
   function showMenu() {
     started = false; overShown = false;
@@ -16,11 +16,11 @@ TD.App = (function () {
     ovTitle.textContent = '王座前线';
     ovSub.textContent = '王 城 防 线 · 选 择 战 场';
     ovBtn.style.display = 'none';
-    let h = TD.Pay.supportCard() + '<div class="maps">';
+    let h = TD.Pay.supportCard() + (assetsReady ? '' : '<div class="stat">原生素材加载中，请稍候…</div>') + '<div class="maps">';
     for (const k of TD.MAP_ORDER) {
       const m = TD.MAPS[k], cls = m.tier === 1 ? 'easy' : m.tier === 2 ? 'hard' : 'hell';
       h += '<div class="mapcard" data-map="' + k + '"><h3>' + m.name + '</h3><div class="d ' + cls + '">' + m.diff + ' · 初始难度 ' + TD.TIERS[m.tier] +
-        '</div><p>' + m.desc + '</p><div class="sp">出兵口 ×' + m.paths.length + '</div><div class="btn big start">进入战场</div></div>';
+        '</div><p>' + m.desc + '</p><div class="sp">出兵口 ×' + m.paths.length + '</div><div class="btn big start' + (assetsReady ? '' : ' off') + '">' + (assetsReady ? '进入战场' : '素材加载中') + '</div></div>';
     }
     h += '</div><div class="stat">难度可在游戏中<b>随时升降</b>；敌人被过快消灭时<b>威胁等级</b>会自动提高并追加赏金。<br>' +
       '<b>1-0 / Q</b> 建造 · <b>U</b> 升级 · <b>X</b> 出售 · <b>R</b> 修理 · <b>C</b> 选中王城 · <b>空格</b> 开战 · <b>WASD</b> 平移 · <b>滚轮</b> 缩放</div>';
@@ -95,21 +95,19 @@ TD.App = (function () {
   TD.HUD.state.onQuit = showMenu;
   ovBtn.style.display = 'none';
   ovBody.innerHTML = '';
+  TD.ART.init();
+  showMenu();
+  last = performance.now();
+  requestAnimationFrame(frame);
   TD.ASSETS.load().then(function () {
+    TD.ART.init();
+    assetsReady = true;
+    if (!started) showMenu();
     return TD.audio.load();
   }).then(function () {
     return TD.Weather.load();
-  }).then(function () {
-    TD.ART.init();
-    showMenu();
-    last = performance.now();
-    requestAnimationFrame(frame);
   }).catch(function (e) {
-    console.error(e);
-    TD.ART.init();
-    showMenu();
-    last = performance.now();
-    requestAnimationFrame(frame);
+    console.warn('Background assets failed; fallback art remains active.', e);
   });
 
   return { start, showMenu };
