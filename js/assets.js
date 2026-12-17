@@ -52,11 +52,17 @@ TD.ASSETS = (function () {
     });
   }
 
-  function load() {
-    return Promise.all(Object.keys(defs).map(function (key) {
+  const criticalKeys = Object.keys(defs).filter(function (key) { return key.indexOf('anim:') !== 0; });
+  const deferredKeys = Object.keys(defs).filter(function (key) { return key.indexOf('anim:') === 0; });
+
+  function loadKeys(keys) {
+    return Promise.all(keys.map(function (key) {
       return loadImage(key, defs[key]).catch(function () { images[key] = null; });
     }));
   }
+  function loadCritical() { return loadKeys(criticalKeys); }
+  function loadRemaining() { return loadKeys(deferredKeys); }
+  function load() { return loadKeys(Object.keys(defs)); }
 
   /* 粗替换：画一个接近 WC3 箭塔投射物的短箭。 */
   function arrowSprite() {
@@ -92,6 +98,8 @@ TD.ASSETS = (function () {
   return {
     images: images,
     load: load,
+    loadCritical: loadCritical,
+    loadRemaining: loadRemaining,
     arrowSprite: arrowSprite(),
     get: function (key) { return images[key] || null; },
     getIcon: function (key) { return images['icon:' + key] || images[key] || null; },

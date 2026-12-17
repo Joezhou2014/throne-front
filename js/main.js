@@ -100,10 +100,15 @@ TD.App = (function () {
   showMenu();
   last = performance.now();
   requestAnimationFrame(frame);
-  TD.ASSETS.load().then(function () {
+  TD.ASSETS.loadCritical().then(function () {
     TD.ART.init();
     assetsReady = true;
     if (!started) showMenu();
+    TD.ASSETS.loadRemaining().then(function () {
+      TD.ART.init();
+    }).catch(function (e) {
+      console.warn('Deferred animation assets failed.', e);
+    });
     return TD.audio.load();
   }).then(function () {
     return TD.Weather.load();
