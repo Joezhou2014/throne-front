@@ -98,9 +98,6 @@ html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
   background:radial-gradient(circle,rgba(34,17,8,.86),rgba(0,0,0,.96))}
 .payBox{width:min(430px,94vw);max-height:92vh;overflow:auto;padding:20px 22px;text-align:center;
   background:linear-gradient(#332b21,#141110)}
-.mockBadge{display:inline-block;margin:2px 0 7px;padding:3px 10px;font:bold 11px Georgia,serif;letter-spacing:1.5px;
-  color:#ffe9a0;background:linear-gradient(#57431f,#221a10);border:2px solid #b7a569;border-radius:3px;
-  box-shadow:0 0 0 2px #100d09,0 0 16px rgba(255,190,70,.22)}
 .payCrown{font-size:36px;line-height:1;color:#ffd45e;text-shadow:0 0 18px rgba(255,180,60,.55)}
 .payBox h3{font-size:24px;color:#ffd45e;margin:5px 0 7px}
 .payLead{font-size:13.5px;color:#dccfa3;line-height:1.6;margin-bottom:10px}
@@ -108,21 +105,28 @@ html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
   box-shadow:0 0 0 3px #251d13,0 0 26px rgba(255,180,60,.24)}
 .payQR img{display:block;width:100%;height:100%;object-fit:contain}
 .payAmount{margin:10px 0 8px;font:bold 25px Georgia,serif;color:#ffd45e}
+.payCountdownWrap{position:relative;display:inline-flex;align-items:center;gap:8px;margin:2px 0 10px;padding:5px 14px 8px;
+  background:linear-gradient(#3a0f0d,#180705);border:2px solid #a72c20;border-radius:3px;
+  box-shadow:0 0 0 2px #120403,0 0 18px rgba(255,50,35,.28)}
+.payCountdownLabel{font:bold 11px Georgia,serif;letter-spacing:1px;color:#e39184}
+.payCountdown{font:bold 21px Georgia,serif;color:#ff4030;text-shadow:0 0 10px rgba(255,60,40,.65);animation:payPulse 1s infinite}
+.payCountdown.danger{color:#ff2216;text-shadow:0 0 14px rgba(255,35,25,.85);animation:payPulse .55s infinite}
+.payCountdownWrap::after{content:"";position:absolute;left:50%;bottom:-3px;width:7px;height:11px;transform:translateX(-50%);
+  border-radius:45% 45% 60% 60%;background:linear-gradient(#ff4b37,#8b1208);animation:payDrip 1.4s infinite;filter:drop-shadow(0 2px 4px rgba(160,20,10,.65))}
+@keyframes payPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes payDrip{0%{opacity:0;transform:translateX(-50%) translateY(-4px) scale(.45)}
+  35%{opacity:1;transform:translateX(-50%) translateY(0) scale(.9)}
+  100%{opacity:0;transform:translateX(-50%) translateY(18px) scale(.65)}}
+.payActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.payActions .btn{height:42px;line-height:38px;font-size:15px}
+.payDone.waiting{cursor:not-allowed;color:#918a78;background:linear-gradient(#3b382d,#191712);border-color:#5d5540;
+  box-shadow:none;filter:grayscale(.35);opacity:.72}
+.payDone.ready{color:#ffe9a0;background:linear-gradient(#7d3b1f,#3d180b);border-color:#ff8d4a;
+  box-shadow:0 0 16px rgba(255,120,55,.28);animation:payPulse 1.6s infinite}
+.payExit{color:#d8c898;background:linear-gradient(#39342a,#181511);border-color:#6f5a2a}
 .payRules{margin:0 0 12px;padding-left:20px;text-align:left;font-size:12.5px;line-height:1.8;color:#d2c493}
 .payRules b{color:#ffd45e}
-.payLink{display:block;margin:10px auto 12px;padding:0 24px;height:40px;line-height:36px;font-size:15px;font-weight:bold;
-  color:#ffd45e;text-decoration:none;background:linear-gradient(#7a3a22,#3a170c);border:2px solid #c0713a;border-radius:3px}
-.payLink:hover{filter:brightness(1.15)}
-.payVerifyBox,.payCodeBox{display:grid;gap:8px;margin:12px 0;text-align:left}
-.payVerifyBox label,.payCodeBox label{display:grid;gap:4px;font-size:12px;color:#d2c493}
-.payVerifyBox input,.payCodeBox input{height:34px;padding:0 10px;font-size:14px;color:#f0e2b6;
-  background:#151310;border:2px solid #6f5a2a;border-radius:3px;outline:none}
-.payVerifyBox input:focus,.payCodeBox input:focus{border-color:#ffd45e}
-.payVerifyBox .btn,.payCodeBox .btn{height:40px;line-height:36px;font-size:14px}
-.payVerifyBox .btn.ghost,.payCodeBox .btn.ghost{background:linear-gradient(#39342a,#181511);border-color:#6f5a2a;color:#d8c898}
 .payNote{font-size:11.5px;line-height:1.55;color:#a89a6c;margin:10px 0 7px}
-.payLink.mockPayLink{cursor:default;filter:none;color:#e2d3a1;background:linear-gradient(#4b4536,#1d1a15);border-color:#8f7b46}
-.payMockHint{margin:0;font-size:11.5px;line-height:1.5;color:#bfa75f}
 .payMail{font-size:12px;color:#9ad1ff;text-decoration:none}
 .payMail:hover{text-decoration:underline}
 @media (max-height:820px){.supportCard{margin-bottom:10px}.supportQR{width:104px;height:104px}.supportCard p{display:none}}
@@ -228,7 +232,7 @@ html,body{height:100%;overflow:hidden;background:#07090b;color:#e9dcb0;
 <script src="js/world.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/sim.js"></script>
-<script src="js/payment.js"></script>
+<script src="js/payment.js?v=simplepay1"></script>
 <script src="js/ui.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/main.js?v=assetgate2"></script>

@@ -185,6 +185,29 @@ TD.Weather = (function () {
     const stormActive = stormyMode && w.snow < 0.15;
 
     ctx.save();
+
+    /* 天气只覆盖战场地形，禁止云/雨/雪漂到缩放后的黑色画布边缘 */
+    const cam = TD.UI && TD.UI.cam;
+    if (cam) {
+      const zoom = cam.zoom || 1;
+      const mapX = -cam.x * zoom;
+      const mapY = -cam.y * zoom;
+      const mapW = TD.WORLD_W * zoom;
+      const mapH = TD.WORLD_H * zoom;
+      const clipX = Math.max(0, mapX);
+      const clipY = Math.max(0, mapY);
+      const clipW = Math.min(vw, mapX + mapW) - clipX;
+      const clipH = Math.min(vh, mapY + mapH) - clipY;
+      if (clipW <= 0 || clipH <= 0) {
+        ctx.restore();
+        state.drawCount++;
+        return;
+      }
+      ctx.beginPath();
+      ctx.rect(clipX, clipY, clipW, clipH);
+      ctx.clip();
+    }
+
     ctx.globalCompositeOperation = 'source-over';
 
     const cloudStrength = w.rain + w.hurricane;
