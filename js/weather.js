@@ -1,7 +1,7 @@
 'use strict';
 /* ============ WC3 官方天气层：云、日光、雨、雪、闪电 ============ */
 TD.Weather = (function () {
-  const MODES = ['day', 'sunset', 'rain', 'snow'];
+  const MODES = ['day', 'sunset', 'rain', 'snow', 'hurricane'];
   const state = {
     mode: 'day',
     target: 'day',
@@ -24,8 +24,10 @@ TD.Weather = (function () {
 
   function weightsForTier(tier) {
     const t = Math.max(1, Math.min(TD.TIER_MAX || 5, tier || state.tier || 1));
+    if (t === 4) return { day: 35, sunset: 21, rain: 23, snow: 18, hurricane: 3 };
+    if (t === 5) return { day: 27, sunset: 20, rain: 27, snow: 22, hurricane: 4 };
     const n = t - 1;
-    return { day: 58 - 7 * n, sunset: 25 - n, rain: 11 + 4 * n, snow: 6 + 4 * n };
+    return { day: 58 - 7 * n, sunset: 25 - n, rain: 11 + 4 * n, snow: 6 + 4 * n, hurricane: 0 };
   }
   function modeForWave(wave, tier) {
     const block = Math.floor(Math.max(0, wave) / 3);
@@ -135,10 +137,15 @@ TD.Weather = (function () {
     state.mode = state.target;
 
     const w = state.weights;
-    if (w.rain > 0.02) {
+    const rainBoost = 1 + w.hurricane * 0.45;
+    const windX = w.rain * 0.24 + w.hurricane * 0.72;
+    const stormStrength = Math.max(w.rain, w.hurricane);
+    const stormyMode = state.mode === 'rain' || state.mode === 'hurricane';
+    const stormActive = stormyMode && w.snow < 0.15;
+    if (stormActive && (w.rain > 0.02 || w.hurricane > 0.02)) {
       for (const p of rainDrops) {
-        p.y += p.speed * dt;
-        p.x += p.speed * 0.24 * dt;
+        p.y += p.speed * rainBoost * dt;
+        p.x += p.speed * windX * dt;
         if (p.y > 1050) { p.y -= 1080; p.x = Math.random() * 1600; }
       }
     }
@@ -152,16 +159,17 @@ TD.Weather = (function () {
     }
 
     const audioTime = now || performance.now() / 1000;
-    if (w.rain > 0.25 && audioTime >= state.nextFlash) {
+    if (stormActive && stormStrength > 0.25 && audioTime >= state.nextFlash) {
       state.flash = 1;
-      state.nextFlash = audioTime + 5 + Math.random() * 8;
+      state.nextFlash = audioTime + (state.mode === 'hurricane' ? 2.2 + Math.random() * 2.8 : 5 + Math.random() * 8);
       TD.audio.play('weatherLightning');
       setTimeout(function () { TD.audio.play('weatherThunder'); }, 260);
     }
-    if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 1.8);
+    if (state.flash > 0 && !stormActive) state.flash = 0;
+    else if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 1.8);
 
-    setLoop('rain', w.rain * 0.17);
-    setLoop('wind', Math.max(w.day * 0.025, w.sunset * 0.075, w.rain * 0.055, w.snow * 0.13));
+    setLoop('rain', stormActive ? (w.rain + w.hurricane) * 0.18 : 0);
+    setLoop('wind', Math.max(w.day * 0.025, w.sunset * 0.075, w.snow * 0.13, stormActive ? Math.max(w.rain * 0.055, w.hurricane * 0.22) : 0));
   }
 
   function render(ctx, t, view) {
@@ -172,14 +180,19 @@ TD.Weather = (function () {
     const snow = TD.ASSETS && TD.ASSETS.getWeather('snow');
     const lightning = TD.ASSETS && TD.ASSETS.getWeather('lightning');
     const vw = view.w, vh = view.h;
+    const stormStrength = Math.max(w.rain, w.hurricane);
+    const stormyMode = state.mode === 'rain' || state.mode === 'hurricane';
+    const stormActive = stormyMode && w.snow < 0.15;
 
     ctx.save();
     ctx.globalCompositeOperation = 'source-over';
 
-    if (clouds) {
+    const cloudStrength = w.rain + w.hurricane;
+    if (clouds && stormActive && cloudStrength > 0.02) {
       const cw = clouds.width || 256, ch = clouds.height || 256;
-      const ox = (t * 14) % cw, oy = (t * 4) % ch;
-      ctx.globalAlpha = 0.18 + w.rain * 0.22 + w.snow * 0.16;
+      const cloudSpeed = 14 + w.hurricane * 46;
+      const ox = (t * cloudSpeed) % cw, oy = (t * (4 + w.hurricane * 16)) % ch;
+      ctx.globalAlpha = Math.min(0.78, w.rain * 0.34 + w.hurricane * 0.58);
       for (let y = -ch; y < vh + ch; y += ch) {
         for (let x = -cw; x < vw + cw; x += cw) {
           ctx.drawImage(clouds, x - ox, y - oy, cw, ch);
@@ -212,16 +225,30 @@ TD.Weather = (function () {
       ctx.fillRect(0, 0, vw, vh);
     }
 
-    if (rain && w.rain > 0.02) {
+    const rainStrength = Math.max(w.rain, w.hurricane);
+    if (rain && stormActive && rainStrength > 0.02) {
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = 'rgba(34,48,68,' + (w.rain * 0.28) + ')';
+      ctx.fillStyle = 'rgba(28,42,62,' + Math.min(0.45, rainStrength * (0.28 + w.hurricane * 0.14)) + ')';
       ctx.fillRect(0, 0, vw, vh);
+      if (w.hurricane > 0.05) {
+        ctx.globalAlpha = 0.10 * w.hurricane;
+        ctx.strokeStyle = 'rgba(190,215,240,0.85)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 16; i++) {
+          const y = ((i * 137 + t * 920) % (vh + 140)) - 70;
+          const x = ((i * 311 + t * 1700) % (vw + 280)) - 140;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 82, y + 20);
+          ctx.stroke();
+        }
+      }
       ctx.globalAlpha = 1;
       for (const p of rainDrops) {
-        ctx.globalAlpha = p.alpha * w.rain;
+        ctx.globalAlpha = p.alpha * rainStrength;
         ctx.save();
         ctx.translate((p.x % (vw + 80)) - 40, (p.y % (vh + 80)) - 40);
-        ctx.rotate(0.23);
+        ctx.rotate(0.23 + w.hurricane * 0.38);
         ctx.drawImage(rain, -10 * p.scale, -5 * p.scale, 20 * p.scale, 10 * p.scale);
         ctx.restore();
       }
@@ -244,7 +271,7 @@ TD.Weather = (function () {
       }
     }
 
-    if (lightning && state.flash > 0.01 && w.rain > 0.1) {
+    if (lightning && state.flash > 0.01 && stormStrength > 0.1 && stormActive) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = state.flash * 0.72;
       const lw = 150 + state.flash * 110;

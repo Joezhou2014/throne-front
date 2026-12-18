@@ -326,6 +326,7 @@ TD.HUD = (function () {
   function weatherModifiers(mode) {
     const e = TD.WEATHER_EFFECTS[mode] || TD.WEATHER_EFFECTS.day;
     const pct = v => (v >= 1 ? '+' : '') + Math.round((v - 1) * 100) + '%';
+    if (mode === 'hurricane') return '飞行减速受损 · 轻型减速 · 物理塔受扰 · 雷暴增能 · 烈焰失控';
     const out = [];
     if (e.range !== 1) out.push('塔射程 ' + pct(e.range));
     if (e.damage !== 1) out.push('塔伤害 ' + pct(e.damage));
@@ -359,7 +360,7 @@ TD.HUD = (function () {
       return '<h3>' + d.name + ' <span class="sub">' + d.tag + ' · 花费 ' + G.buildCost(ui.build) + '</span></h3>' + (d.unlock && !G.isUnlocked(ui.build) ? '<p class="bad">第 ' + d.unlock.wave + ' 波解锁</p>' : '') + '<div class="stats">' + towerStats(d, d.levels[(d.startLevel || 1) - 1]) + '</div><p>' + d.desc + '</p><p style="color:#9dff7a">左键放置（可连续放置）· 右键或 Esc 取消</p>';
     }
     const weather = TD.Weather.state.mode;
-    const weatherName = ({day:'白天',sunset:'日落',rain:'雨天',snow:'雪天'}[weather] || weather);
+    const weatherName = ({day:'白天',sunset:'日落',rain:'雨天',snow:'雪天',hurricane:'飓风暴雨'}[weather] || weather);
     return '<h3>战场 <span class="sub">' + G.map().name + ' · 难度 ' + TD.TIERS[S.tier] + ' · 威胁 ' + S.threat + ' · 天气 ' + weatherName + ' · ' + weatherModifiers(weather) + '</span></h3>' +
       '<p>· 按 <b class="gold">1-0 / Q</b> 或点击指令卡选择建筑，左键在草地上放置</p>' +
       '<p>· 点击防御塔：<b class="gold">升级 [U]</b> / <b class="gold">出售 [X]</b> / <b class="gold">修理 [R]</b> · <b class="gold">双击</b>扩选同类塔</p>' +

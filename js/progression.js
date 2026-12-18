@@ -22,7 +22,8 @@ TD.WEATHER_EFFECTS = {
   day: { range: 1, damage: 1, rate: 1, speed: 1, slow: 1, chain: 1 },
   sunset: { range: 0.85, damage: 1, rate: 1, speed: 1.15, slow: 1, chain: 1 },
   rain: { range: 1, damage: 1, rate: 1, speed: 0.95, slow: 1, chain: 1.20, typeDamage: { cannon: 0.85, storm: 1.20 } },
-  snow: { range: 1, damage: 1, rate: 1.15, speed: 0.82, slow: 1.15, chain: 1, typeDamage: { frost: 1.15 }, typeRate: { guard: 1.15, cannon: 1.15 } }
+  snow: { range: 1, damage: 1, rate: 1.15, speed: 0.82, slow: 1.15, chain: 1, typeDamage: { frost: 1.15 }, typeRate: { guard: 1.15, cannon: 1.15 } },
+  hurricane: { range: 1, damage: 1, rate: 1, speed: 1, slow: 1, chain: 1, typeRate: { guard: 1.20, cannon: 1.20, boulder: 1.20, dalaran: 1.20 } }
 };
 
 TD.TOWERS.guard.levels = [
@@ -219,5 +220,3 @@ TD.genWave = function (w, tier, threat, lanes) {
 };
 
 TD.MAP_SEED = { kingsroad: 0, twin: 1, siege: 2 };
-
-

@@ -33,6 +33,35 @@ TD.Game = (function () {
   function fx(k, o) { o.k = k; o.t = 0; if (!o.life) o.life = k === 'hit' ? 0.25 : k === 'boom' ? 0.45 : k === 'text' ? 0.8 : 0.5; S.fx.push(o); return o; }
   function reward() { return S.waveInfo ? S.waveInfo.reward : 1; }
   function attackSfx(c) { return 'attack:' + (c.type === 'mslime' ? 'slime' : c.type); }
+  const HURRICANE_PHYSICAL = { guard: true, cannon: true, boulder: true, dalaran: true };
+  function hurricaneActive() { return !!(TD.Weather && TD.Weather.state && TD.Weather.state.mode === 'hurricane'); }
+  function applyHurricaneCreeps(dt) {
+    const active = hurricaneActive();
+    const dps = Math.min(24, 6 + 0.35 * Math.max(1, S.wave));
+    for (const c of S.creeps) {
+      if (c.dead) continue;
+      c.galeSlowF = active && c.def.flying ? 0.35 : (active && !c.def.flying && c.def.armor === 'light' ? 0.20 : 0);
+      c.galeDps = active && c.def.flying ? dps : 0;
+      if (c.galeDps > 0) {
+        c.hp -= c.galeDps * dt;
+        c.flash = Math.max(c.flash, 0.04);
+        if (c.hp <= 0) kill(c, null);
+      }
+    }
+  }
+  function igniteNearbyBuilding(source) {
+    let best = null, bd = 2 * T + 20;
+    for (const tw of S.towers) {
+      if (tw === source) continue;
+      const d = Math.hypot(tw.x - source.x, tw.y - source.y);
+      if (d < bd) { bd = d; best = tw; }
+    }
+    if (!best || best.galeBurnT > 0) return;
+    best.galeBurnT = 3;
+    best.galeBurnDps = 5 + 1.5 * source.lvl;
+    fx('text', { x: best.x, y: best.y - 42, str: '引燃!', col: '#ff8a3a' });
+    fx('ring', { x: best.x, y: best.y, r: 38, col: 'rgba(255,120,40,0.9)', life: 0.45 });
+  }
 
   /* ---------- 路径插值 ---------- */
   function pathPos(pi, prog) {
@@ -192,7 +221,7 @@ TD.Game = (function () {
       deathT: 0, deathDur: deathDur(type), behavior: beh, goal: "castle",
       speedMul: stats.speed * (beh === "rush" ? 1.15 : 1), atkMul: stats.atk,
       bashCd: 1 + Math.random(), stunT: 0, lunge: 0, siege: false, atkCd: 0.8, dodgeT: 0,
-      burnT: 0, burnDmg: 0, curseT: 0, curseF: 0, castT: 1 + Math.random()
+      burnT: 0, burnDmg: 0, curseT: 0, curseF: 0, galeSlowF: 0, galeDps: 0, castT: 1 + Math.random()
     });
     place(S.creeps[S.creeps.length - 1]);
   }
@@ -211,7 +240,7 @@ TD.Game = (function () {
       deathT: 0, deathDur: deathDur(type), behavior: '', goal: 'castle',
       speedMul: stats.speed, atkMul: stats.atk, bashCd: 2, stunT: 0, lunge: 0,
       siege: false, atkCd: 0.4, dodgeT: 0, burnT: 0, burnDmg: 0,
-      curseT: 0, curseF: 0, castT: 2, air: true, airDist: dist
+      curseT: 0, curseF: 0, galeSlowF: 0, galeDps: 0, castT: 2, air: true, airDist: dist
     });
   }
 
@@ -339,7 +368,8 @@ TD.Game = (function () {
   function makeTower(type, lvl, tx, ty, invested, kills, dmgDone) {
     const def = TD.TOWERS[type], max = TD.towerHp(def, lvl);
     return { type: type, def: def, lvl: lvl, tx: tx, ty: ty, x: tx * T + T / 2, y: ty * T + T / 2, cd: 0.4, ang: -Math.PI / 2,
-      invested: invested, kills: kills || 0, dmgDone: dmgDone || 0, hp: max, maxHp: max, flash: 0, target: null };
+      invested: invested, kills: kills || 0, dmgDone: dmgDone || 0, hp: max, maxHp: max, flash: 0, target: null,
+      galeAimCd: 0, galeAimLock: 0, galeBurnT: 0, galeBurnDps: 0 };
   }
   function build(type, tx, ty) {
     const def = TD.TOWERS[type];
@@ -492,7 +522,7 @@ TD.Game = (function () {
         }
         const ax = tc.x - c.x, ay = tc.y - c.y, ad = Math.max(1, Math.hypot(ax, ay));
         c.dx = ax / ad; c.dy = ay / ad;
-        const step = c.def.speed * c.speedMul * wx.speed * (1 - c.slowF) * dt;
+        const step = c.def.speed * c.speedMul * wx.speed * (1 - c.slowF) * (1 - c.galeSlowF) * dt;
         if (ad <= step + 34) {
           c.x = tc.x; c.y = tc.y; c.prog = 1; c.siege = true;
           c.atkCd = 0.2; S.ws.reached++;
@@ -563,7 +593,7 @@ TD.Game = (function () {
         }
       }
 
-      c.prog += c.def.speed * c.speedMul * wx.speed * (1 - c.slowF) * dt;
+      c.prog += c.def.speed * c.speedMul * wx.speed * (1 - c.slowF) * (1 - c.galeSlowF) * dt;
       place(c);
 
       if (c.def.heal) {
@@ -615,14 +645,17 @@ TD.Game = (function () {
     const wx = TD.Weather.effects ? TD.Weather.effects() : { damage: 1, rate: 1, chain: 1 };
     const typeDmg = (wx.typeDamage && wx.typeDamage[tw.type]) || wx.damage || 1;
     const typeRate = (wx.typeRate && wx.typeRate[tw.type]) || wx.rate || 1;
+    const surge = hurricaneActive() && tw.type === 'storm' && Math.random() < 0.25;
+    const galeFan = hurricaneActive() && tw.type === 'flame' && Math.random() < 0.25;
     const ox = tw.x, oy = tw.y - 22;
+    if (galeFan) fx('ring', { x: ox, y: oy - 18, r: 50, col: 'rgba(255,140,50,0.75)', life: 0.32 });
     tw.cd = lv.rate * typeRate;
     if (tw.def.proj === "chain") {
       const hit = [target], falloff = [1, 0.7, 0.45, 0.3];
       let cur = target;
-      hurt(cur, lv.dmg * typeDmg * (wx.chain || 1), tw.def.dmgType, tw);
+      hurt(cur, lv.dmg * typeDmg * (wx.chain || 1) * (surge ? 1.25 : 1), tw.def.dmgType, tw);
       for (let i = 1; i < lv.chain; i++) {
-        let next = null, bd = 120;
+        let next = null, bd = surge ? 150 : 120;
         for (const c of S.creeps) {
           if (c.dead || hit.indexOf(c) >= 0) continue;
           const d = Math.hypot(c.x - cur.x, c.y - cur.y);
@@ -630,7 +663,7 @@ TD.Game = (function () {
         }
         if (!next) break;
         hit.push(next); cur = next;
-        hurt(cur, lv.dmg * typeDmg * (wx.chain || 1) * falloff[Math.min(i, 3)], tw.def.dmgType, tw);
+        hurt(cur, lv.dmg * typeDmg * (wx.chain || 1) * (surge ? 1.25 : 1) * falloff[Math.min(i, 3)], tw.def.dmgType, tw);
       }
       const pts = [{ x: ox, y: oy }];
       for (const c of hit) pts.push({ x: c.x, y: hitY(c) });
@@ -644,7 +677,7 @@ TD.Game = (function () {
       speed: speed, dmg: lv.dmg * typeDmg, dmgType: tw.def.dmgType, splash: lv.splash || 0,
       slow: (lv.slow || 0) * (wx.slow || 1), slowDur: lv.slowDur || 0,
       burn: lv.burn || 0, burnDur: lv.burnDur || 0, curse: lv.curse || 0, curseDur: lv.curseDur || 0,
-      tw: tw, rot: tw.ang
+      tw: tw, rot: tw.ang, galeFan: galeFan
     });
     A.play(tw.def.proj === "shell" ? "shell" : tw.def.proj);
   }
@@ -652,6 +685,7 @@ TD.Game = (function () {
   function castTowerSkill(tw, lv, target) {
     const sk = lv.skill;
     const wx = TD.Weather.effects ? TD.Weather.effects() : { damage: 1 };
+    const surge = hurricaneActive() && tw.type === 'storm' && Math.random() < 0.25;
     const cx = sk.center === 'tower' ? tw.x : target.x;
     const cy = sk.center === 'tower' ? tw.y : target.y;
     const size = Math.max(96, (sk.radius || 55) * 1.85);
@@ -672,9 +706,9 @@ TD.Game = (function () {
     } else if (sk.id === 'forkedLightning') {
       const hit = [target], falloff = [1, 0.75, 0.55, 0.4, 0.3, 0.25];
       let cur = target;
-      hurt(cur, sk.dmg * (wx.damage || 1), tw.def.dmgType, tw);
+      hurt(cur, sk.dmg * (wx.damage || 1) * (surge ? 1.25 : 1), tw.def.dmgType, tw);
       for (let i = 1; i < sk.targets; i++) {
-        let next = null, bd = 120;
+        let next = null, bd = surge ? 150 : 120;
         for (const o of S.creeps) {
           if (o.dead || hit.indexOf(o) >= 0) continue;
           const d = Math.hypot(o.x - cur.x, o.y - cur.y);
@@ -682,7 +716,7 @@ TD.Game = (function () {
         }
         if (!next) break;
         hit.push(next); cur = next;
-        hurt(cur, sk.dmg * (wx.damage || 1) * falloff[Math.min(i, 5)], tw.def.dmgType, tw);
+        hurt(cur, sk.dmg * (wx.damage || 1) * (surge ? 1.25 : 1) * falloff[Math.min(i, 5)], tw.def.dmgType, tw);
       }
       const pts = [{ x: tw.x, y: tw.y - 22 }];
       for (const o of hit) pts.push({ x: o.x, y: hitY(o) });
@@ -714,10 +748,31 @@ TD.Game = (function () {
   function updateTowers(dt) {
     for (const tw of S.towers) {
       if (tw.flash > 0) tw.flash -= dt;
+      if (tw.galeBurnT > 0) {
+        tw.galeBurnT -= dt;
+        tw.hp = Math.max(1, tw.hp - tw.galeBurnDps * dt);
+        tw.flash = Math.max(tw.flash, 0.08);
+      }
       if (!tw.def.proj) continue;
       const lv = tw.def.levels[tw.lvl - 1];
       if (tw.cd > 0) tw.cd -= dt;
-      const target = acquire(tw, lv);
+      let target = null;
+      const disturbed = hurricaneActive() && HURRICANE_PHYSICAL[tw.type];
+      if (disturbed) {
+        tw.galeAimCd -= dt;
+        if (tw.galeAimCd <= 0) {
+          tw.galeAimCd = 3.5;
+          if (Math.random() < 0.18) {
+            tw.galeAimLock = 0.8;
+            fx('text', { x: tw.x, y: tw.y - 48, str: '丢失目标', col: '#ff9a4a' });
+          }
+        }
+        if (tw.galeAimLock > 0) { tw.galeAimLock -= dt; target = null; }
+        else target = acquire(tw, lv);
+      } else {
+        tw.galeAimLock = 0;
+        target = acquire(tw, lv);
+      }
       tw.target = target;
       if (lv.skill) {
         if (tw.skillCd === undefined) tw.skillCd = lv.skill.interval;
@@ -755,15 +810,18 @@ TD.Game = (function () {
       fx("hit", { x: s.x, y: s.y, r: 11, col: "#f7e6a8" });
       A.play("dalaranHit");
     } else if (s.kind === "flame") {
-      fx("boom", { x: s.x, y: s.y, r: Math.max(32, s.splash || 34), life: 0.45, col: "#ff7a1a" });
+      const fan = !!s.galeFan;
+      const radius = fan ? 115 : Math.max(32, s.splash || 32);
+      fx("boom", { x: s.x, y: s.y, r: radius, life: fan ? 0.58 : 0.45, col: fan ? "#ff9a26" : "#ff7a1a" });
       A.play("flameHit");
       for (const o of S.creeps) {
         if (o.dead) continue;
-        if (o === c || Math.hypot(o.x - s.x, o.y - s.y) <= Math.max(32, s.splash || 32)) {
+        if (o === c || Math.hypot(o.x - s.x, o.y - s.y) <= radius) {
           hurt(o, o === c ? s.dmg : s.dmg * 0.55, s.dmgType, s.tw);
           if (s.burn) { o.burnT = s.burnDur; o.burnDmg = s.burn; }
         }
       }
+      if (fan && Math.random() < 0.20) igniteNearbyBuilding(s.tw);
     } else if (s.kind === "energy") {
       const bonus = c && c.def.boss ? 1.5 : 1;
       if (c && !c.dead) hurt(c, s.dmg * bonus, s.dmgType, s.tw);
@@ -839,6 +897,7 @@ TD.Game = (function () {
       if (S.breakT <= 0) startWave();
     }
 
+    applyHurricaneCreeps(dt);
     updateCreeps(dt);
     updateTowers(dt);
     updateShots(dt);

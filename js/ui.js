@@ -239,6 +239,10 @@ TD.UI = (function () {
     for (const o of ground) {
       if (o.tx !== undefined) {
         TD.ART.tower(ctx, o, t);
+        if (o.galeBurnT > 0) {
+          const f = 0.55 + 0.45 * Math.sin(t * 14 + (o.tx + o.ty));
+          SP.glow(ctx, o.x, o.y - 8, 24 + 8 * f, 'rgba(255,120,40,' + (0.55 + 0.25 * f).toFixed(2) + ')');
+        }
         if (o.flash > 0) {
           ctx.globalAlpha = Math.min(0.6, o.flash * 4); ctx.fillStyle = '#ff5a2a';
           ctx.beginPath(); ctx.ellipse(o.x, o.y - 8, 20, 22, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
